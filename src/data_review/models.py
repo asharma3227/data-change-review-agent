@@ -43,4 +43,5 @@ class Finding:
 class ReviewResult:
     findings: list[Finding] = field(default_factory=list)
     impacted_models: dict[str, list[str]] = field(default_factory=dict)
+    impacted_dashboards: dict[str, list[str]] = field(default_factory=dict)
     changed_models: list[str] = field(default_factory=list)

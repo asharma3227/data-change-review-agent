@@ -37,3 +37,25 @@ def removed_columns(base: Model, target: Model) -> list[Finding]:
         return []
     return [Finding("DCR-001", Severity.HIGH, "Documented columns removed", target.name,
                     f"Removed columns: {', '.join(removed)}.", "Deprecate columns first or update downstream consumers.")]
+
+
+def contract_break(model: str, removed: list[str], required: set[str]) -> list[Finding]:
+    broken = sorted(set(removed) & required)
+    if not broken:
+        return []
+    return [Finding("DCR-011", Severity.CRITICAL, "Required contract column removed", model,
+                    f"Required columns removed: {', '.join(broken)}.", "Version the contract and complete a consumer migration.")]
+
+
+def missing_migration_note(model: str, removed: list[str], has_note: bool) -> list[Finding]:
+    if not removed or has_note:
+        return []
+    return [Finding("DCR-013", Severity.HIGH, "Breaking schema change lacks migration note", model,
+                    f"Removed columns: {', '.join(removed)}.", "Add migrations/<model>.md with rollout and rollback steps.")]
+
+
+def dashboard_impact(model: str, dashboards: list[str]) -> list[Finding]:
+    if not dashboards:
+        return []
+    return [Finding("DCR-014", Severity.WARNING, "Dashboard dependencies affected", model,
+                    f"Affected dashboards: {', '.join(dashboards)}.", "Validate dashboard queries before release.")]
