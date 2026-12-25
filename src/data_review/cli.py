@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from .git_diff import changed_model_names
+from .report_json import render as json_report
+from .report_markdown import render as markdown_report
+from .service import inspect_project
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="data-review", description="Review local dbt/SQL changes before merge.")
+    command = parser.add_subparsers(dest="command", required=True)
+    scan = command.add_parser("scan", help="Review models changed from a base Git revision.")
+    scan.add_argument("--base", default="main", help="Base revision (default: main).")
+    scan.add_argument("--project", type=Path, default=Path.cwd(), help="Repository root (default: current directory).")
+    scan.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    scan.add_argument("--output", type=Path, help="Write report to this path.")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    root = args.project.resolve()
+    changed = changed_model_names(root, args.base)
+    result = inspect_project(root, changed)
+    output = json_report(result) if args.format == "json" else markdown_report(result)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(output, encoding="utf-8")
+    else:
+        print(output, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
