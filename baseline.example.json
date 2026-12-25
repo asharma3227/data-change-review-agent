@@ -1,0 +1,5 @@
+{
+  "accepted_findings": [
+    {"rule_id": "DCR-006", "model": "legacy_model"}
+  ]
+}
