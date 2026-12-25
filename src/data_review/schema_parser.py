@@ -5,8 +5,8 @@ from pathlib import Path
 
 from .models import Column
 
-MODEL = re.compile(r"^\s*-\s+name:\s*([^#\s]+)", re.MULTILINE)
-COLUMN = re.compile(r"^\s{4}-\s+name:\s*([^#\s]+)(.*?)(?=^\s{4}-\s+name:|\Z)", re.MULTILINE | re.DOTALL)
+MODEL = re.compile(r"^ {2}-\s+name:\s*([^#\s]+)", re.MULTILINE)
+COLUMN = re.compile(r"^ {6}-\s+name:\s*([^#\s]+)(.*?)(?=^ {6}-\s+name:|\Z)", re.MULTILINE | re.DOTALL)
 DESCRIPTION = re.compile(r"^\s+description:\s*[\"']?([^\n\"']+)", re.MULTILINE)
 TEST = re.compile(r"\b(unique|not_null|accepted_values|relationships)\b")
 
