@@ -1,0 +1,46 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+
+class Severity(StrEnum):
+    INFO = "info"
+    WARNING = "warning"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+@dataclass(frozen=True)
+class Column:
+    name: str
+    description: str | None = None
+    tests: tuple[str, ...] = ()
+    required: bool = False
+
+
+@dataclass(frozen=True)
+class Model:
+    name: str
+    path: str
+    dependencies: tuple[str, ...] = ()
+    columns: tuple[Column, ...] = ()
+    description: str | None = None
+    materialized: str | None = None
+
+
+@dataclass(frozen=True)
+class Finding:
+    rule_id: str
+    severity: Severity
+    title: str
+    model: str
+    evidence: str
+    recommendation: str
+
+
+@dataclass
+class ReviewResult:
+    findings: list[Finding] = field(default_factory=list)
+    impacted_models: dict[str, list[str]] = field(default_factory=dict)
+    changed_models: list[str] = field(default_factory=list)
