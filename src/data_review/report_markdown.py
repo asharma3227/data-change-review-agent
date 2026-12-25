@@ -20,4 +20,8 @@ def render(result: ReviewResult) -> str:
     lines.extend(["", "## Downstream impact"])
     for name, impacted in result.impacted_models.items():
         lines.append(f"- `{name}` → {', '.join(f'`{item}`' for item in impacted) if impacted else 'no local downstream models'}")
+    if result.impacted_dashboards:
+        lines.extend(["", "## Dashboard impact"])
+        for name, dashboards in result.impacted_dashboards.items():
+            lines.append(f"- `{name}` → {', '.join(f'`{item}`' for item in dashboards) if dashboards else 'no declared dashboards'}")
     return "\n".join(lines) + "\n"

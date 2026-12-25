@@ -2,19 +2,34 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .baseline import filter_accepted
+from .config import ReviewConfig
+from .contracts import required_columns
+from .dashboards import load as load_dashboards
 from .discovery import model_files, project_files
+from .git_diff import file_at
 from .lineage import downstream
+from .migrations import has_note
 from .models import Model, ReviewResult
-from .rules import missing_documentation, missing_tests, select_star
-from .schema_parser import parse_schema
+from .rules import contract_break, dashboard_impact, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star
+from .schema_diff import removed
+from .schema_parser import parse_schema, parse_schema_text
 from .sql_parser import parse_sql_model
 
 
-def inspect_project(root: Path, changed_models: list[str] | None = None) -> ReviewResult:
+def inspect_project(root: Path, changed_models: list[str] | None = None, *, base: str | None = None,
+                    config: ReviewConfig | None = None, accepted: set[tuple[str, str]] | None = None) -> ReviewResult:
+    config = config or ReviewConfig()
+    accepted = accepted or set()
     schemas: dict[str, tuple] = {}
+    base_schemas: dict[str, tuple] = {}
     for path in project_files(root):
         if path.suffix in {".yml", ".yaml"}:
             schemas.update(parse_schema(path))
+            if base:
+                historical = file_at(root, base, str(path.relative_to(root)))
+                if historical:
+                    base_schemas.update(parse_schema_text(historical))
     models: dict[str, Model] = {}
     paths: dict[str, Path] = {}
     for path in model_files(root):
@@ -23,6 +38,7 @@ def inspect_project(root: Path, changed_models: list[str] | None = None) -> Revi
         models[model.name], paths[model.name] = model, path
     selected = changed_models if changed_models is not None else sorted(models)
     result = ReviewResult(changed_models=selected)
+    dashboard_map = load_dashboards(root / config.dashboard_metadata)
     for name in selected:
         model = models.get(name)
         if not model:
@@ -31,4 +47,15 @@ def inspect_project(root: Path, changed_models: list[str] | None = None) -> Revi
         result.findings.extend(missing_tests(model))
         result.findings.extend(select_star(model, paths[name]))
         result.impacted_models[name] = downstream(models, name)
+        removed_names = removed(base_schemas.get(name, ()), model.columns)
+        if name in base_schemas:
+            base_model = Model(name=name, path=model.path, columns=base_schemas[name])
+            result.findings.extend(removed_columns(base_model, model))
+        result.findings.extend(contract_break(name, removed_names, required_columns(root, name)))
+        result.findings.extend(missing_migration_note(name, removed_names, has_note(root, config.migration_notes_dir, name)))
+        dashboards = sorted({dashboard for impacted in [name, *result.impacted_models[name]] for dashboard in dashboard_map.get(impacted, [])})
+        result.impacted_dashboards[name] = dashboards
+        result.findings.extend(dashboard_impact(name, dashboards))
+    result.findings = filter_accepted(result.findings, accepted)
+    result.findings = [finding for finding in result.findings if finding.rule_id not in config.disabled_rules]
     return result

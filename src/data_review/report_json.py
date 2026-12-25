@@ -12,6 +12,7 @@ def render(result: ReviewResult) -> str:
     return json.dumps({
         "risk_score": risk, "risk_level": level(risk), "changed_models": result.changed_models,
         "impacted_models": result.impacted_models,
+        "impacted_dashboards": result.impacted_dashboards,
         "findings": [{"id": finding.rule_id, "severity": finding.severity, "title": finding.title,
                       "model": finding.model, "evidence": finding.evidence, "recommendation": finding.recommendation}
                      for finding in result.findings],
