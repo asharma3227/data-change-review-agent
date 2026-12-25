@@ -8,10 +8,14 @@ def render(result: ReviewResult) -> str:
     impact_count = sum(len(items) for items in result.impacted_models.values())
     risk = score(result.findings, impact_count)
     lines = ["# Data Change Review", "", f"**Risk:** {level(risk)} ({risk}/100)", "", "## Changed models"]
-    lines.extend(f"- `{name}`" for name in result.changed_models) or lines.append("- None detected")
+    if result.changed_models:
+        lines.extend(f"- `{name}`" for name in result.changed_models)
+    else:
+        lines.append("- None detected")
     lines.extend(["", "## Findings"])
-    lines.extend(f"- **{f.severity.upper()} {f.rule_id}: {f.title}** — `{f.model}`. {f.evidence} Recommendation: {f.recommendation}" for f in result.findings)
-    if not result.findings:
+    if result.findings:
+        lines.extend(f"- **{f.severity.upper()} {f.rule_id}: {f.title}** — `{f.model}`. {f.evidence} Recommendation: {f.recommendation}" for f in result.findings)
+    else:
         lines.append("- No findings.")
     lines.extend(["", "## Downstream impact"])
     for name, impacted in result.impacted_models.items():
