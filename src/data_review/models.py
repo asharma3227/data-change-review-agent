@@ -24,6 +24,8 @@ class Model:
     name: str
     path: str
     dependencies: tuple[str, ...] = ()
+    sources: tuple[str, ...] = ()
+    selected_columns: tuple[str, ...] = ()
     columns: tuple[Column, ...] = ()
     description: str | None = None
     materialized: str | None = None
