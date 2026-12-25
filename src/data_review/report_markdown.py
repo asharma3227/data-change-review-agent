@@ -24,4 +24,11 @@ def render(result: ReviewResult) -> str:
         lines.extend(["", "## Dashboard impact"])
         for name, dashboards in result.impacted_dashboards.items():
             lines.append(f"- `{name}` → {', '.join(f'`{item}`' for item in dashboards) if dashboards else 'no declared dashboards'}")
+    impacted_columns = {model: columns for model, columns in result.impacted_columns.items() if any(columns.values())}
+    if impacted_columns:
+        lines.extend(["", "## Column impact"])
+        for model, columns in impacted_columns.items():
+            for column, consumers in columns.items():
+                if consumers:
+                    lines.append(f"- `{model}.{column}` → {', '.join(f'`{consumer}`' for consumer in consumers)}")
     return "\n".join(lines) + "\n"
