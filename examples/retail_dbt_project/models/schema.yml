@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: Customer dimension
+    columns:
+      - name: customer_id
+        description: Stable customer identifier
+        tests: [unique, not_null]
+      - name: email
+        description: Customer email address
+  - name: fct_orders
+    columns:
+      - name: customer_id
