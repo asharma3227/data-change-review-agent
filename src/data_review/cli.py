@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .git_diff import changed_model_names
 from .report_json import render as json_report
+from .report_html import render as html_report
 from .report_markdown import render as markdown_report
 from .service import inspect_project
 
@@ -15,7 +16,7 @@ def build_parser() -> argparse.ArgumentParser:
     scan = command.add_parser("scan", help="Review models changed from a base Git revision.")
     scan.add_argument("--base", default="main", help="Base revision (default: main).")
     scan.add_argument("--project", type=Path, default=Path.cwd(), help="Repository root (default: current directory).")
-    scan.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    scan.add_argument("--format", choices=("markdown", "json", "html"), default="markdown")
     scan.add_argument("--output", type=Path, help="Write report to this path.")
     return parser
 
@@ -25,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     root = args.project.resolve()
     changed = changed_model_names(root, args.base)
     result = inspect_project(root, changed)
-    output = json_report(result) if args.format == "json" else markdown_report(result)
+    output = {"json": json_report, "html": html_report, "markdown": markdown_report}[args.format](result)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(output, encoding="utf-8")
