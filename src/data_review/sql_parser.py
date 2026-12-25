@@ -3,7 +3,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from .columns import selected_columns
 from .models import Model
+from .sources import extract
 
 REF = re.compile(r"\bref\s*\(\s*['\"]([^'\"]+)['\"]\s*\)")
 MATERIALIZED = re.compile(r"materialized\s*=\s*['\"]([^'\"]+)['\"]")
@@ -16,6 +18,8 @@ def parse_sql_model(path: Path, root: Path) -> Model:
         name=path.stem,
         path=str(path.relative_to(root)),
         dependencies=tuple(sorted(set(REF.findall(sql)))),
+        sources=extract(sql),
+        selected_columns=selected_columns(sql),
         materialized=_first(MATERIALIZED, sql),
     )
 
