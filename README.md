@@ -13,6 +13,16 @@ data-review scan --base main --project /path/to/dbt-project --output artifacts/r
 
 Use `--format json` for machine-readable output. The initial release detects changed SQL models, extracts dbt `ref()` dependencies, traces model-level downstream impact, and checks for missing tests, documentation, and `SELECT *`.
 
+## Review commands
+
+```bash
+data-review scan --base main --format sarif --fail-on high
+data-review explain --base main
+data-review propose --base main
+```
+
+`explain` uses the already-computed deterministic evidence; it does not call an external model. `propose` creates text-only suggestions and never edits a project.
+
 ## Privacy
 
 The MVP is local-only. It reads Git metadata and repository files on your machine; it does not call external services or an LLM.
