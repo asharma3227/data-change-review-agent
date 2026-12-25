@@ -59,3 +59,10 @@ def dashboard_impact(model: str, dashboards: list[str]) -> list[Finding]:
         return []
     return [Finding("DCR-014", Severity.WARNING, "Dashboard dependencies affected", model,
                     f"Affected dashboards: {', '.join(dashboards)}.", "Validate dashboard queries before release.")]
+
+
+def unclassified_pii(model: str, columns: list[str]) -> list[Finding]:
+    if not columns:
+        return []
+    return [Finding("DCR-015", Severity.HIGH, "Potential PII columns added", model,
+                    f"Potential PII columns: {', '.join(columns)}.", "Classify the fields and document handling requirements.")]

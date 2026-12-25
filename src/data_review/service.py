@@ -12,8 +12,9 @@ from .git_diff import file_at
 from .lineage import downstream
 from .migrations import has_note
 from .models import Model, ReviewResult
-from .rules import contract_break, dashboard_impact, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star
-from .schema_diff import removed
+from .pii import detect
+from .rules import contract_break, dashboard_impact, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star, unclassified_pii
+from .schema_diff import added, removed
 from .schema_parser import parse_schema, parse_schema_text
 from .sql_parser import parse_sql_model
 
@@ -49,12 +50,14 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
         result.findings.extend(select_star(model, paths[name]))
         result.impacted_models[name] = downstream(models, name)
         removed_names = removed(base_schemas.get(name, ()), model.columns)
+        added_names = added(base_schemas.get(name, ()), model.columns)
         result.impacted_columns[name] = downstream_consumers(models, result.impacted_models[name], removed_names)
         if name in base_schemas:
             base_model = Model(name=name, path=model.path, columns=base_schemas[name])
             result.findings.extend(removed_columns(base_model, model))
         result.findings.extend(contract_break(name, removed_names, required_columns(root, name)))
         result.findings.extend(missing_migration_note(name, removed_names, has_note(root, config.migration_notes_dir, name)))
+        result.findings.extend(unclassified_pii(name, detect(added_names)))
         dashboards = sorted({dashboard for impacted in [name, *result.impacted_models[name]] for dashboard in dashboard_map.get(impacted, [])})
         result.impacted_dashboards[name] = dashboards
         result.findings.extend(dashboard_impact(name, dashboards))
