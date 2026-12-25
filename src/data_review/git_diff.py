@@ -1,0 +1,18 @@
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+
+def changed_paths(root: Path, base: str) -> list[str]:
+    result = subprocess.run(
+        ["git", "diff", "--name-only", f"{base}...HEAD", "--", "models"],
+        cwd=root, capture_output=True, text=True, check=False,
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or "Could not read Git diff")
+    return [line for line in result.stdout.splitlines() if line]
+
+
+def changed_model_names(root: Path, base: str) -> list[str]:
+    return sorted(Path(path).stem for path in changed_paths(root, base) if path.endswith(".sql"))
