@@ -7,7 +7,7 @@ name = "data-change-review-agent"
 version = "0.1.0"
 description = "Local-first impact reviews for dbt and SQL changes."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.9"
 license = {text = "MIT"}
 authors = [{name = "A Sharma 32"}]
 dependencies = []
