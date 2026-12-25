@@ -16,3 +16,10 @@ def changed_paths(root: Path, base: str) -> list[str]:
 
 def changed_model_names(root: Path, base: str) -> list[str]:
     return sorted(Path(path).stem for path in changed_paths(root, base) if path.endswith(".sql"))
+
+
+def file_at(root: Path, revision: str, path: str) -> str | None:
+    result = subprocess.run(
+        ["git", "show", f"{revision}:{path}"], cwd=root, capture_output=True, text=True, check=False,
+    )
+    return result.stdout if result.returncode == 0 else None
