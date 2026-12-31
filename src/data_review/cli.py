@@ -16,6 +16,7 @@ from .report_sarif import render as sarif_report
 from .report_json import render as json_report
 from .report_html import render as html_report
 from .report_markdown import render as markdown_report
+from .report_text import render as text_report
 from .service import inspect_project
 
 
@@ -25,7 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     command = parser.add_subparsers(dest="command", required=True)
     scan = command.add_parser("scan", help="Review models changed from a base Git revision.")
     _review_options(scan)
-    scan.add_argument("--format", choices=("markdown", "json", "html", "sarif"), default="markdown")
+    scan.add_argument("--format", choices=("markdown", "json", "html", "sarif", "text"), default="markdown")
     scan.add_argument("--output", type=Path, help="Write report to this path.")
     scan.add_argument("--audit-log", type=Path, help="Append a compact JSONL audit record.")
     scan.add_argument("--fail-on", choices=("warning", "high", "critical"), help="Return exit code 2 at this severity.")
@@ -68,7 +69,7 @@ def _run(args: argparse.Namespace) -> int:
     if args.command == "propose":
         print(proposal_report(result, config.migration_notes_dir), end="")
         return 0
-    renderers = {"json": json_report, "html": html_report, "markdown": markdown_report,
+    renderers = {"json": json_report, "html": html_report, "markdown": markdown_report, "text": text_report,
                  "sarif": lambda review: sarif_report(review, repo_prefix(root))}
     output = renderers[args.format](result)
     if args.output:

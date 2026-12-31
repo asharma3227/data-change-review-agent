@@ -90,3 +90,14 @@ def test_propose_honours_the_configured_migration_notes_dir(git_repo, capsys):
     git_repo.commit("drop email")
     assert main(["propose", "--base", "HEAD~1", "--project", str(git_repo.root), "--config", str(git_repo.root / "review.json")]) == 0
     assert "## `docs/migrations/customers.md`" in capsys.readouterr().out
+
+
+def test_scan_supports_the_text_format(git_repo, capsys):
+    git_repo.write("models/orders.sql", "select 1 as id")
+    git_repo.commit("base")
+    git_repo.write("models/orders.sql", "select * from raw")
+    git_repo.commit("select star")
+    assert main(["scan", "--base", "HEAD~1", "--project", str(git_repo.root), "--format", "text"]) == 0
+    output = capsys.readouterr().out
+    assert output.startswith("Data Change Review Agent\n")
+    assert "- WARNING DCR-006: SELECT * detected (orders)" in output
