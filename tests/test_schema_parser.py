@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from data_review.schema_parser import parse_schema
+from data_review.schema_parser import parse_schema, parse_schema_text
 
 
 def test_reads_schema_columns_and_tests():
@@ -8,3 +8,47 @@ def test_reads_schema_columns_and_tests():
     schema = parse_schema(root / "models/schema.yml")
     assert [column.name for column in schema["dim_customer"]] == ["customer_id", "email"]
     assert schema["dim_customer"][0].tests == ("unique", "not_null")
+
+
+def test_description_text_is_not_mistaken_for_tests():
+    schema = parse_schema_text(
+        "models:\n  - name: orders\n    columns:\n      - name: id\n"
+        "        description: Should be unique and not_null\n"
+    )
+    assert schema["orders"][0].tests == ()
+    assert schema["orders"][0].description == "Should be unique and not_null"
+
+
+def test_reads_four_space_and_unindented_sequences():
+    four = "models:\n    - name: orders\n      columns:\n          - name: id\n            tests: [unique]\n"
+    flat = "models:\n- name: orders\n  columns:\n  - name: id\n    tests:\n    - unique\n"
+    for text in (four, flat):
+        assert parse_schema_text(text)["orders"][0].tests == ("unique",)
+
+
+def test_sources_are_not_parsed_as_models():
+    text = (
+        "sources:\n  - name: raw\n    tables:\n      - name: customers\n        columns:\n          - name: id\n"
+        "models:\n  - name: stg_customers\n    columns:\n      - name: id\n"
+    )
+    assert set(parse_schema_text(text)) == {"stg_customers"}
+
+
+def test_empty_description_does_not_swallow_the_next_key():
+    text = "models:\n  - name: orders\n    columns:\n      - name: id\n        description:\n        tests: [not_null]\n"
+    column = parse_schema_text(text)["orders"][0]
+    assert column.description is None
+    assert column.tests == ("not_null",)
+
+
+def test_reads_package_and_configured_test_names():
+    text = (
+        "models:\n  - name: orders\n    columns:\n      - name: status\n        tests:\n"
+        "          - dbt_expectations.expect_column_to_exist\n"
+        "          - accepted_values:\n              values: ['placed', 'shipped']\n"
+    )
+    assert parse_schema_text(text)["orders"][0].tests == ("dbt_expectations.expect_column_to_exist", "accepted_values")
+
+
+def test_non_schema_yaml_yields_no_models():
+    assert parse_schema_text("name: retail_demo\nmodels:\n  retail_demo:\n    +materialized: view\n") == {}

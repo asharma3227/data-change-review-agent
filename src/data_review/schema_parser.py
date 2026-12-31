@@ -1,34 +1,52 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
+from typing import Any
 
 from .models import Column
-
-MODEL = re.compile(r"^ {2}-\s+name:\s*([^#\s]+)", re.MULTILINE)
-COLUMN = re.compile(r"^ {6}-\s+name:\s*([^#\s]+)(.*?)(?=^ {6}-\s+name:|\Z)", re.MULTILINE | re.DOTALL)
-DESCRIPTION = re.compile(r"^\s+description:\s*[\"']?([^\n\"']+)", re.MULTILINE)
-TEST = re.compile(r"\b(unique|not_null|accepted_values|relationships)\b")
+from .yaml_subset import load
 
 
 def parse_schema(path: Path) -> dict[str, tuple[Column, ...]]:
-    """Parse the small portable YAML subset needed by the MVP without a runtime dependency."""
+    """Parse the model columns of a dbt property file without a runtime YAML dependency."""
     return parse_schema_text(path.read_text(encoding="utf-8"))
 
 
 def parse_schema_text(text: str) -> dict[str, tuple[Column, ...]]:
+    document = load(text)
+    if not isinstance(document, dict) or not isinstance(document.get("models"), list):
+        return {}
     result: dict[str, tuple[Column, ...]] = {}
-    starts = list(MODEL.finditer(text))
-    for index, match in enumerate(starts):
-        section = text[match.end(): starts[index + 1].start() if index + 1 < len(starts) else len(text)]
-        columns = tuple(
-            Column(name=item.group(1), description=_description(item.group(2)), tests=tuple(TEST.findall(item.group(2))))
-            for item in COLUMN.finditer(section)
-        )
-        result[match.group(1)] = columns
+    for entry in document["models"]:
+        if isinstance(entry, dict) and isinstance(entry.get("name"), str):
+            result[entry["name"]] = tuple(
+                _column(item) for item in _items(entry.get("columns")) if isinstance(item.get("name"), str)
+            )
     return result
 
 
-def _description(text: str) -> str | None:
-    match = DESCRIPTION.search(text)
-    return match.group(1).strip() if match else None
+def _column(item: dict[str, Any]) -> Column:
+    return Column(name=item["name"], description=_text(item.get("description")), tests=_test_names(item.get("tests")))
+
+
+def _items(value: Any) -> list[dict[str, Any]]:
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+
+def _text(value: Any) -> str | None:
+    if value is None:
+        return None
+    return str(value).strip() or None
+
+
+def _test_names(value: Any) -> tuple[str, ...]:
+    """Return test names declared as ``- unique`` or ``- accepted_values: {...}``."""
+    if not isinstance(value, list):
+        return ()
+    names = []
+    for test in value:
+        if isinstance(test, str) and test.strip():
+            names.append(test.strip())
+        elif isinstance(test, dict) and test:
+            names.append(str(next(iter(test))))
+    return tuple(names)
