@@ -21,6 +21,7 @@
 - An unknown `--base` revision, a project outside Git, a missing project directory or invalid `--config`/`--baseline` JSON now prints one `data-review: error: ...` line and exits with status 1 instead of a traceback.
 - `propose` and the `DCR-013` recommendation use the configured `migration_notes_dir` instead of always pointing at `migrations/`.
 - Models are read only from the `model-paths` declared in `dbt_project.yml` (default `models/`), so macros, singular tests and analyses are no longer reviewed as models or counted as downstream impact; Git changes are read from the same directories.
+- `DCR-015` matches PII terms against column-name tokens instead of raw substrings, removing false positives such as `classname` (ssn), `adobe_campaign_id` (dob) and `automobile_type` (mobile).
 
 ## 0.1.0
 
