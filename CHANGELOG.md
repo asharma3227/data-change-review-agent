@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `DCR-002` (critical): a deleted or renamed model that other models still `ref()`. Renames are detected from Git and named in the evidence.
+
 ### Fixed
 
 - Projects located under a directory named like an ignored folder (for example `target/` or `artifacts/`) are scanned; ignored folders are matched only inside the project.

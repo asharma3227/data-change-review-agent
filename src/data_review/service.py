@@ -13,14 +13,20 @@ from .lineage import downstream
 from .migrations import has_note
 from .models import Model, ModelProperties, ReviewResult
 from .pii import detect
-from .rules import contract_break, dashboard_impact, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star, unclassified_pii
+from .rules import contract_break, dashboard_impact, deleted_model_referenced, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star, unclassified_pii
 from .schema_diff import added, removed
 from .schema_parser import parse_properties, parse_schema_text
 from .sql_parser import parse_sql_model
 
 
 def inspect_project(root: Path, changed_models: list[str] | None = None, *, base: str | None = None,
-                    config: ReviewConfig | None = None, accepted: set[tuple[str, str]] | None = None) -> ReviewResult:
+                    config: ReviewConfig | None = None, accepted: set[tuple[str, str]] | None = None,
+                    renamed: dict[str, str] | None = None) -> ReviewResult:
+    """Review ``changed_models`` (all models when None).
+
+    A selected name that no longer exists in the project is treated as a
+    deleted model; ``renamed`` maps old names to new ones for its evidence.
+    """
     config = config or ReviewConfig()
     accepted = accepted or set()
     schemas: dict[str, ModelProperties] = {}
@@ -47,12 +53,17 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
     dashboard_map = load_dashboards(root / config.dashboard_metadata)
     for name in selected:
         model = models.get(name)
+        result.impacted_models[name] = downstream(models, name)
+        dashboards = sorted({dashboard for impacted in [name, *result.impacted_models[name]] for dashboard in dashboard_map.get(impacted, [])})
+        result.impacted_dashboards[name] = dashboards
         if not model:
+            referencing = sorted(other.name for other in models.values() if name in other.dependencies)
+            result.findings.extend(deleted_model_referenced(name, referencing, (renamed or {}).get(name)))
+            result.findings.extend(dashboard_impact(name, dashboards))
             continue
         result.findings.extend(missing_documentation(model))
         result.findings.extend(missing_tests(model))
         result.findings.extend(select_star(model, paths[name]))
-        result.impacted_models[name] = downstream(models, name)
         removed_names = removed(base_schemas.get(name, ()), model.columns)
         added_names = added(base_schemas.get(name, ()), model.columns)
         result.impacted_columns[name] = downstream_consumers(models, result.impacted_models[name], removed_names)
@@ -62,8 +73,6 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
         result.findings.extend(contract_break(name, removed_names, required_columns(root, name)))
         result.findings.extend(missing_migration_note(name, removed_names, has_note(root, config.migration_notes_dir, name)))
         result.findings.extend(unclassified_pii(name, detect(added_names)))
-        dashboards = sorted({dashboard for impacted in [name, *result.impacted_models[name]] for dashboard in dashboard_map.get(impacted, [])})
-        result.impacted_dashboards[name] = dashboards
         result.findings.extend(dashboard_impact(name, dashboards))
     result.findings = filter_accepted(result.findings, accepted)
     result.findings = [finding for finding in result.findings if finding.rule_id not in config.disabled_rules]

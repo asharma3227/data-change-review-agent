@@ -39,6 +39,15 @@ def removed_columns(base: Model, target: Model) -> list[Finding]:
                     f"Removed columns: {', '.join(removed)}.", "Deprecate columns first or update downstream consumers.")]
 
 
+def deleted_model_referenced(model: str, referencing: list[str], renamed_to: str | None = None) -> list[Finding]:
+    if not referencing:
+        return []
+    change = f"renamed to {renamed_to}" if renamed_to else "deleted"
+    return [Finding("DCR-002", Severity.CRITICAL, "Deleted model is still referenced", model,
+                    f"The model was {change}, but ref('{model}') remains in: {', '.join(referencing)}.",
+                    "Update the downstream ref() calls in the same change, or keep a deprecated model until consumers migrate.")]
+
+
 def contract_break(model: str, removed: list[str], required: set[str]) -> list[Finding]:
     broken = sorted(set(removed) & required)
     if not broken:

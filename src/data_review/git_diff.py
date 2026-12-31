@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from .discovery import SCHEMA_SUFFIXES, is_ignored
@@ -25,10 +26,43 @@ def merge_base(root: Path, base: str) -> str:
     return _git(root, "merge-base", base, "HEAD").strip()
 
 
+@dataclass(frozen=True)
+class PathChange:
+    status: str
+    path: str
+    old_path: str | None = None
+
+
+def path_changes(root: Path, base: str) -> list[PathChange]:
+    """Changes under ``models/`` with git's status letter (A, M, D, R, ...), relative to ``root``."""
+    output = _git(root, "diff", "--name-status", "-z", "--find-renames", "--relative", f"{base}...HEAD", "--", "models")
+    fields = output.split("\0")
+    changes: list[PathChange] = []
+    index = 0
+    while index < len(fields) and fields[index]:
+        status = fields[index][0]
+        if status in {"R", "C"}:
+            changes.append(PathChange(status, fields[index + 2], fields[index + 1]))
+            index += 3
+        else:
+            changes.append(PathChange(status, fields[index + 1]))
+            index += 2
+    return changes
+
+
 def changed_paths(root: Path, base: str) -> list[str]:
-    """Changed files under ``models/``, relative to the project directory ``root``."""
-    output = _git(root, "diff", "--name-only", "--relative", f"{base}...HEAD", "--", "models")
-    return [line for line in output.splitlines() if line]
+    """Changed files under ``models/`` (including deleted and renamed-away paths), relative to ``root``."""
+    return sorted({path for change in path_changes(root, base) for path in (change.path, change.old_path) if path})
+
+
+def renamed_models(root: Path, base: str) -> dict[str, str]:
+    """Map the old name of each renamed SQL model to its new name."""
+    return {
+        Path(change.old_path).stem: Path(change.path).stem
+        for change in path_changes(root, base)
+        if change.status == "R" and change.old_path and change.path.endswith(".sql")
+        and Path(change.old_path).stem != Path(change.path).stem
+    }
 
 
 def changed_model_names(root: Path, base: str) -> list[str]:

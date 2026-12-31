@@ -1,4 +1,4 @@
-from data_review.git_diff import changed_model_names, changed_paths, file_at
+from data_review.git_diff import changed_model_names, changed_paths, file_at, renamed_models
 from data_review.service import inspect_project
 
 SCHEMA = """version: 2
@@ -74,3 +74,12 @@ def test_deleted_property_file_is_compared_against_its_base_content(git_repo):
     assert changed_model_names(git_repo.root, base) == ["customers"]
     findings = inspect_project(git_repo.root, ["customers"], base=base).findings
     assert [finding.evidence for finding in findings if finding.rule_id == "DCR-001"] == ["Removed columns: email."]
+
+
+def test_reports_renamed_models_and_keeps_old_paths(git_repo):
+    git_repo.write("models/customers.sql", "select customer_id from raw\n-- a model body long enough to be detected as a rename\n")
+    base = git_repo.commit("base")
+    git_repo.git("mv", "models/customers.sql", "models/dim_customers.sql")
+    git_repo.commit("rename")
+    assert renamed_models(git_repo.root, base) == {"customers": "dim_customers"}
+    assert changed_model_names(git_repo.root, base) == ["customers", "dim_customers"]
