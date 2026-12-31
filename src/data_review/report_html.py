@@ -13,7 +13,7 @@ def render(result: ReviewResult) -> str:
         for f in result.findings
     ) or "<tr><td colspan='4'>No findings</td></tr>"
     dashboards = "".join(f"<li>{escape(model)}: {escape(', '.join(names) or 'no declared dashboards')}</li>" for model, names in result.impacted_dashboards.items()) or "<li>No dashboard metadata found</li>"
-    columns = "".join(f"<li>{escape(model)}.{escape(column)}: {escape(', '.join(consumers) or 'no direct consumers')}</li>" for model, items in result.impacted_columns.items() for column, consumers in items.items()) or "<li>No changed columns detected</li>"
+    columns = "".join(f"<li>{escape(model)}.{escape(column)}: {escape(', '.join(consumers) or 'no downstream consumers found')}</li>" for model, items in result.impacted_columns.items() for column, consumers in items.items()) or "<li>No changed columns detected</li>"
     return f"""<!doctype html><html><head><meta charset='utf-8'><title>Data Change Review</title>
 <style>body{{font-family:system-ui;max-width:900px;margin:2rem auto}}table{{border-collapse:collapse;width:100%}}td,th{{border:1px solid #ddd;padding:.5rem;text-align:left}}</style>
 </head><body><h1>Data Change Review</h1><p><strong>Risk:</strong> {level(risk)} ({risk}/100)</p>

@@ -20,6 +20,14 @@ class Column:
 
 
 @dataclass(frozen=True)
+class SelectItem:
+    """One entry of a SELECT list: its output name (None when unknown) and expression."""
+    name: str | None
+    expression: str
+    star: bool = False
+
+
+@dataclass(frozen=True)
 class ModelProperties:
     """What a schema YAML file declares about one model."""
     name: str
@@ -38,6 +46,8 @@ class Model:
     description: str | None = None
     materialized: str | None = None
     tests: tuple[str, ...] = ()
+    select_items: tuple[SelectItem, ...] = ()
+    identifiers: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)

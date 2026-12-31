@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .columns import has_star, selected_columns
+from .columns import has_star, identifiers, select_items, selected_columns
 from .models import Model
 from .sources import extract
 
@@ -35,14 +35,20 @@ def dependencies(sql: str) -> tuple[str, ...]:
 
 
 def parse_sql_model(path: Path, root: Path) -> Model:
-    sql = strip_comments(path.read_text(encoding="utf-8"))
+    return model_from_sql(path.stem, str(path.relative_to(root)), path.read_text(encoding="utf-8"))
+
+
+def model_from_sql(name: str, path: str, sql: str) -> Model:
+    sql = strip_comments(sql)
     return Model(
-        name=path.stem,
-        path=str(path.relative_to(root)),
+        name=name,
+        path=path,
         dependencies=dependencies(sql),
         sources=extract(sql),
         selected_columns=selected_columns(sql),
         materialized=_first(MATERIALIZED, sql),
+        select_items=select_items(sql),
+        identifiers=identifiers(sql),
     )
 
 

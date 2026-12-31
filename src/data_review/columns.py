@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+
+from .models import SelectItem
 
 _TOKEN = re.compile(r"'(?:[^']|'')*'|\"[^\"]*\"|`[^`]*`|\{\{.*?\}\}|\{%.*?%\}|\w+|\s+|.", re.DOTALL)
 _SELECT_END = {"from", "union", "intersect", "where", "group", "order", "limit", "having", "qualify", "window"}
@@ -17,14 +18,6 @@ _NOT_ALIASES = {
     "year", "years", "quarter",
 }
 _MAX_CTE_DEPTH = 10
-
-
-@dataclass(frozen=True)
-class SelectItem:
-    """One entry of a SELECT list: its output name (None when unknown) and expression."""
-    name: str | None
-    expression: str
-    star: bool = False
 
 
 def select_items(sql: str) -> tuple[SelectItem, ...]:
@@ -47,6 +40,17 @@ def selected_columns(sql: str) -> tuple[str, ...]:
     if any(item.star for item in items):
         return ()
     return tuple(item.name for item in items if item.name)
+
+
+def identifiers(sql: str) -> frozenset[str]:
+    """Lower-cased identifiers used anywhere in ``sql``, ignoring string literals and Jinja blocks."""
+    words = set()
+    for text, _ in _tokens(sql):
+        if text[:1] in {'"', "`"}:
+            words.add(text[1:-1].lower())
+        elif re.fullmatch(r"[A-Za-z_]\w*", text):
+            words.add(text.lower())
+    return frozenset(words)
 
 
 def has_star(sql: str) -> bool:

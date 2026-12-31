@@ -66,7 +66,7 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
         result.findings.extend(select_star(model, paths[name]))
         removed_names = removed(base_schemas.get(name, ()), model.columns)
         added_names = added(base_schemas.get(name, ()), model.columns)
-        result.impacted_columns[name] = downstream_consumers(models, result.impacted_models[name], removed_names)
+        result.impacted_columns[name] = downstream_consumers(models, name, removed_names)
         if name in base_schemas:
             base_model = Model(name=name, path=model.path, columns=base_schemas[name])
             result.findings.extend(removed_columns(base_model, model))
