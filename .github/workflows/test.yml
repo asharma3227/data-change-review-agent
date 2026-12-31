@@ -5,9 +5,38 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -e '.[dev]'
+      - run: pytest
+
+  smoke:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - run: python -m pip install -e '.[dev]'
-      - run: pytest
+      - name: Install the package (not editable)
+        run: python -m pip install .
+      - name: Review the unchanged example project
+        run: data-review scan --base HEAD --project examples/retail_dbt_project --format text --fail-on warning
+      - name: Review a breaking change to the example project
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          schema = Path("examples/retail_dbt_project/models/schema.yml")
+          schema.write_text(schema.read_text().replace(
+              "      - name: email\n        description: Customer email address\n", ""))
+          PY
+          git -c user.name=ci -c user.email=ci@example.com commit -qam "Drop email from the example schema"
+          data-review scan --base HEAD~1 --project examples/retail_dbt_project --format sarif --output artifacts/review.sarif
+          python -c "import json; run = json.load(open('artifacts/review.sarif'))['runs'][0]; assert {r['ruleId'] for r in run['results']} >= {'DCR-001', 'DCR-013'}, run['results']"
+          code=0; data-review scan --base HEAD~1 --project examples/retail_dbt_project --format text --fail-on high || code=$?
+          test "$code" -eq 2
