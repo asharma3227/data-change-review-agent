@@ -19,6 +19,11 @@ def _git(root: Path, *args: str) -> str:
     return result.stdout
 
 
+def repo_prefix(root: Path) -> str:
+    """Path of ``root`` inside its Git repository, e.g. ``examples/shop/`` (empty at the top level)."""
+    return _git(root, "rev-parse", "--show-prefix").strip()
+
+
 def merge_base(root: Path, base: str) -> str:
     """Return the commit where HEAD diverged from ``base``.
 

@@ -5,6 +5,7 @@
 ### Added
 
 - `docs/rules.md` documents every rule; it is generated from a single rule registry (`make docs`) that also supplies finding titles and severities.
+- SARIF results point at the model's file relative to the repository root (DCR-002 points at a model that still references the deleted one), reference their rule by `ruleIndex`, and every rule carries a short and full description, help text and a `helpUri` into `docs/rules.md`. `info` findings map to the `note` level. JSON findings include the same `path`.
 - `DCR-002` (critical): a deleted or renamed model that other models still `ref()`. Renames are detected from Git and named in the evidence.
 
 ### Fixed

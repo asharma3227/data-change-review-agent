@@ -35,7 +35,7 @@ def dependencies(sql: str) -> tuple[str, ...]:
 
 
 def parse_sql_model(path: Path, root: Path) -> Model:
-    return model_from_sql(path.stem, str(path.relative_to(root)), path.read_text(encoding="utf-8"))
+    return model_from_sql(path.stem, path.relative_to(root).as_posix(), path.read_text(encoding="utf-8"))
 
 
 def model_from_sql(name: str, path: str, sql: str) -> Model:

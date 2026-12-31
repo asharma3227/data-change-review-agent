@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from .baseline import filter_accepted
@@ -11,7 +12,7 @@ from .discovery import SCHEMA_SUFFIXES, model_files, project_files
 from .git_diff import file_at, schema_files_at
 from .lineage import downstream
 from .migrations import has_note
-from .models import Model, ModelProperties, ReviewResult
+from .models import Finding, Model, ModelProperties, ReviewResult
 from .pii import detect
 from .rules import contract_break, dashboard_impact, deleted_model_referenced, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star, unclassified_pii
 from .schema_diff import added, removed
@@ -53,6 +54,7 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
     dashboard_map = load_dashboards(root / config.dashboard_metadata)
     for name in selected:
         model = models.get(name)
+        start = len(result.findings)
         result.impacted_models[name] = downstream(models, name)
         dashboards = sorted({dashboard for impacted in [name, *result.impacted_models[name]] for dashboard in dashboard_map.get(impacted, [])})
         result.impacted_dashboards[name] = dashboards
@@ -60,6 +62,8 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
             referencing = sorted(other.name for other in models.values() if name in other.dependencies)
             result.findings.extend(deleted_model_referenced(name, referencing, (renamed or {}).get(name)))
             result.findings.extend(dashboard_impact(name, dashboards))
+            # The fix belongs in the models that still ref() the deleted one.
+            _anchor(result.findings, start, models[referencing[0]].path if referencing else None)
             continue
         result.findings.extend(missing_documentation(model))
         result.findings.extend(missing_tests(model))
@@ -75,6 +79,12 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
                                                       config.migration_notes_dir))
         result.findings.extend(unclassified_pii(name, detect(added_names)))
         result.findings.extend(dashboard_impact(name, dashboards))
+        _anchor(result.findings, start, model.path)
     result.findings = filter_accepted(result.findings, accepted)
     result.findings = [finding for finding in result.findings if finding.rule_id not in config.disabled_rules]
     return result
+
+
+def _anchor(findings: list[Finding], start: int, path: str | None) -> None:
+    """Attach the file a model's new findings should point at (used by SARIF and JSON)."""
+    findings[start:] = [replace(finding, path=finding.path or path) for finding in findings[start:]]

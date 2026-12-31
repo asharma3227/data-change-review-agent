@@ -15,6 +15,7 @@ def render(result: ReviewResult) -> str:
         "impacted_dashboards": result.impacted_dashboards,
         "impacted_columns": result.impacted_columns,
         "findings": [{"id": finding.rule_id, "severity": finding.severity, "title": finding.title,
-                      "model": finding.model, "evidence": finding.evidence, "recommendation": finding.recommendation}
+                      "model": finding.model, "path": finding.path, "evidence": finding.evidence,
+                      "recommendation": finding.recommendation}
                      for finding in result.findings],
     }, indent=2) + "\n"

@@ -58,6 +58,7 @@ class Finding:
     model: str
     evidence: str
     recommendation: str
+    path: str | None = None
 
 
 @dataclass

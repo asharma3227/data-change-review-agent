@@ -9,7 +9,7 @@ from .audit import append as append_audit
 from .baseline import load as load_baseline
 from .config import load as load_config
 from .explain import render as explain_review
-from .git_diff import changed_model_names, merge_base, renamed_models
+from .git_diff import changed_model_names, merge_base, renamed_models, repo_prefix
 from .policy import exceeds
 from .proposals import render_markdown as proposal_report
 from .report_sarif import render as sarif_report
@@ -68,7 +68,9 @@ def _run(args: argparse.Namespace) -> int:
     if args.command == "propose":
         print(proposal_report(result, config.migration_notes_dir), end="")
         return 0
-    output = {"json": json_report, "html": html_report, "markdown": markdown_report, "sarif": sarif_report}[args.format](result)
+    renderers = {"json": json_report, "html": html_report, "markdown": markdown_report,
+                 "sarif": lambda review: sarif_report(review, repo_prefix(root))}
+    output = renderers[args.format](result)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(output, encoding="utf-8")

@@ -21,6 +21,8 @@ data-review explain --base main
 data-review propose --base main
 ```
 
+SARIF output can be uploaded to GitHub code scanning (for example with `github/codeql-action/upload-sarif`); each result points at the model's SQL file relative to the repository root, even when `--project` is a subdirectory.
+
 `explain` uses the already-computed deterministic evidence; it does not call an external model. `propose` creates text-only suggestions and never edits a project.
 
 Exit codes: `0` when the review completed, `2` when `--fail-on` found a finding at or above the chosen severity, and `1` when the review could not run (for example an unknown `--base` revision, a directory outside Git, or invalid JSON in `--config`/`--baseline`); the reason is printed as a single line on stderr.
