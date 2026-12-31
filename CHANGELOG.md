@@ -4,6 +4,7 @@
 
 ### Added
 
+- `docs/rules.md` documents every rule; it is generated from a single rule registry (`make docs`) that also supplies finding titles and severities.
 - `DCR-002` (critical): a deleted or renamed model that other models still `ref()`. Renames are detected from Git and named in the evidence.
 
 ### Fixed
