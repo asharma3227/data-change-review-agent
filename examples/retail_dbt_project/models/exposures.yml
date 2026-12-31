@@ -1,0 +1,10 @@
+version: 2
+
+exposures:
+  - name: customer_orders_dashboard
+    label: Customer Orders
+    type: dashboard
+    owner:
+      name: Analytics team
+    depends_on:
+      - ref('fct_orders')

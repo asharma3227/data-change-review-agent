@@ -8,6 +8,7 @@ from .column_impact import downstream_consumers
 from .config import ReviewConfig
 from .contracts import required_columns
 from .dashboards import load as load_dashboards
+from .dashboards import merge as merge_dashboards
 from .discovery import SCHEMA_SUFFIXES, model_files, project_files
 from .git_diff import file_at, schema_files_at
 from .lineage import downstream
@@ -16,7 +17,7 @@ from .models import Finding, Model, ModelProperties, ReviewResult
 from .pii import detect
 from .rules import contract_break, dashboard_impact, deleted_model_referenced, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star, unclassified_pii
 from .schema_diff import added, removed
-from .schema_parser import parse_properties, parse_schema_text
+from .schema_parser import parse_exposures, parse_properties, parse_schema_text
 from .sql_parser import parse_sql_model
 
 
@@ -32,9 +33,11 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
     accepted = accepted or set()
     schemas: dict[str, ModelProperties] = {}
     base_schemas: dict[str, tuple] = {}
+    exposures: dict[str, list[str]] = {}
     for path in project_files(root):
         if path.suffix in SCHEMA_SUFFIXES:
             schemas.update(parse_properties(path))
+            exposures = merge_dashboards(exposures, parse_exposures(path))
     if base:
         # Read every property file that existed at the base, including ones
         # since deleted or renamed, so their documented columns are compared.
@@ -51,7 +54,7 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
         models[model.name], paths[model.name] = model, path
     selected = changed_models if changed_models is not None else sorted(models)
     result = ReviewResult(changed_models=selected)
-    dashboard_map = load_dashboards(root / config.dashboard_metadata)
+    dashboard_map = merge_dashboards(load_dashboards(root / config.dashboard_metadata), exposures)
     for name in selected:
         model = models.get(name)
         start = len(result.findings)

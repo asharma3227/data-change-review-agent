@@ -13,6 +13,8 @@ data-review scan --base main --project /path/to/dbt-project --output artifacts/r
 
 Use `--format json` for machine-readable output, `--format html` for a standalone page, `--format sarif` for code scanning, or `--format text` for a compact terminal summary. The initial release detects changed SQL models (and models whose columns or tests changed only in schema YAML), extracts dbt `ref()` dependencies, traces model-level downstream impact, and checks for missing tests, documentation, and `SELECT *`.
 
+Dashboard impact (`DCR-014`) uses the dbt `exposures:` already declared in your schema YAML; a `metadata/dashboards.json` file mapping dashboards to models can add dashboards that are not modelled as exposures.
+
 ## Review commands
 
 ```bash

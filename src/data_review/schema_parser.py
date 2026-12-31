@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from .models import Column, ModelProperties
+from .sql_parser import dependencies
 from .yaml_subset import load
 
 
@@ -34,6 +35,28 @@ def parse_properties_text(text: str) -> dict[str, ModelProperties]:
                 tests=_tests(entry),
             )
     return result
+
+
+def parse_exposures(path: Path) -> dict[str, list[str]]:
+    return parse_exposures_text(path.read_text(encoding="utf-8"))
+
+
+def parse_exposures_text(text: str) -> dict[str, list[str]]:
+    """Map each model to the dbt exposures (dashboards, notebooks, apps) that ``depends_on`` it."""
+    document = load(text)
+    if not isinstance(document, dict) or not isinstance(document.get("exposures"), list):
+        return {}
+    result: dict[str, list[str]] = {}
+    for entry in _items(document["exposures"]):
+        if not isinstance(entry.get("name"), str):
+            continue
+        label = entry.get("label")
+        display = label.strip() if isinstance(label, str) and label.strip() else entry["name"]
+        depends_on = entry.get("depends_on")
+        for reference in depends_on if isinstance(depends_on, list) else []:
+            for model in dependencies(reference) if isinstance(reference, str) else ():
+                result.setdefault(model, []).append(display)
+    return {model: sorted(set(names)) for model, names in result.items()}
 
 
 def _column(item: dict[str, Any]) -> Column:

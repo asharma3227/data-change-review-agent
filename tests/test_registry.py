@@ -7,7 +7,7 @@ from data_review.registry import RULES, render_markdown
 SOURCE = Path(__file__).parents[1] / "src/data_review"
 
 
-def test_docs_rules_page_is_generated_from_the_registry():
+def test_docs_rules_page_is_rendered_from_the_registry():
     docs = (Path(__file__).parents[1] / "docs/rules.md").read_text(encoding="utf-8")
     assert docs == render_markdown(), "docs/rules.md is stale; run `make docs`"
 

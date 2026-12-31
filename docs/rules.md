@@ -1,6 +1,6 @@
 # Built-in rules
 
-<!-- Generated from src/data_review/registry.py with `make docs`; edit the registry, not this file. -->
+<!-- Rendered from src/data_review/registry.py by `make docs`; edit the registry, not this file. -->
 
 Every finding carries evidence and a recommendation. The risk score adds a weight per finding (warning 7, high 20, critical 40) plus 5 per impacted downstream model (at most 30), capped at 100; 70 or more is HIGH and 30 or more is MEDIUM.
 
@@ -64,7 +64,7 @@ Columns were removed but there is no migration note at `<migration_notes_dir>/<m
 
 **Dashboard dependencies affected** (severity: warning)
 
-Dashboards depend on the changed model or one of its downstream models.
+Dashboards depend on the changed model or one of its downstream models. Dependencies come from dbt `exposures:` (`depends_on: [ref(...)]`, any exposure type) and the optional `dashboard_metadata` JSON file.
 
 ## DCR-015
 

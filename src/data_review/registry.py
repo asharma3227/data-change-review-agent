@@ -47,7 +47,8 @@ RULES: dict[str, Rule] = {rule.id: rule for rule in (
          "Columns were removed but there is no migration note at `<migration_notes_dir>/<model>.md` "
          "(default `migrations/`) describing consumers, rollout and rollback."),
     Rule("DCR-014", "Dashboard dependencies affected", Severity.WARNING,
-         "Dashboards depend on the changed model or one of its downstream models."),
+         "Dashboards depend on the changed model or one of its downstream models. Dependencies come from dbt "
+         "`exposures:` (`depends_on: [ref(...)]`, any exposure type) and the optional `dashboard_metadata` JSON file."),
     Rule("DCR-015", "Potential PII columns added", Severity.HIGH,
          "A column whose name suggests personal data (for example email, phone, address, date of birth or SSN) "
          "was added. The match is a heuristic prompt for classification, not a compliance decision."),
@@ -64,7 +65,7 @@ def render_markdown() -> str:
     lines = [
         "# Built-in rules",
         "",
-        "<!-- Generated from src/data_review/registry.py with `make docs`; edit the registry, not this file. -->",
+        "<!-- Rendered from src/data_review/registry.py by `make docs`; edit the registry, not this file. -->",
         "",
         "Every finding carries evidence and a recommendation. The risk score adds a weight per finding "
         f"({weights}) plus 5 per impacted downstream model (at most 30), capped at 100; "

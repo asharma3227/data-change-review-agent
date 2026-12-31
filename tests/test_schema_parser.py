@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from data_review.schema_parser import parse_properties_text, parse_schema, parse_schema_text
+from data_review.schema_parser import parse_exposures_text, parse_properties_text, parse_schema, parse_schema_text
 
 
 def test_reads_schema_columns_and_tests():
@@ -63,3 +63,19 @@ def test_reads_data_tests_and_model_level_tests():
     properties = parse_properties_text(text)["orders"]
     assert properties.tests == ("dbt_utils.unique_combination_of_columns",)
     assert properties.columns[0].tests == ("unique", "not_null")
+
+
+def test_reads_exposure_dependencies():
+    text = (
+        "exposures:\n"
+        "  - name: weekly_revenue\n    label: Weekly Revenue\n    type: dashboard\n"
+        "    depends_on:\n      - ref('fct_orders')\n      - ref(\"analytics\", \"dim_customer\")\n"
+        "      - source('raw', 'targets')\n      - metric('revenue')\n"
+        "  - name: churn_model\n    type: ml\n    depends_on:\n      - ref('dim_customer', v=2)\n"
+        "  - name: no_dependencies\n"
+    )
+    assert parse_exposures_text(text) == {"fct_orders": ["Weekly Revenue"], "dim_customer": ["Weekly Revenue", "churn_model"]}
+
+
+def test_files_without_exposures_yield_none():
+    assert parse_exposures_text("models:\n  - name: orders\n") == {}
