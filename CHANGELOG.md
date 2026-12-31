@@ -20,6 +20,7 @@
 - Column impact finds models that consume a removed column through `select *`, under a new alias (`email as contact`), or only in joins and filters, and follows renames and pass-throughs further downstream. Previously only downstream models with an output column of the same name were listed.
 - An unknown `--base` revision, a project outside Git, a missing project directory or invalid `--config`/`--baseline` JSON now prints one `data-review: error: ...` line and exits with status 1 instead of a traceback.
 - `propose` and the `DCR-013` recommendation use the configured `migration_notes_dir` instead of always pointing at `migrations/`.
+- Models are read only from the `model-paths` declared in `dbt_project.yml` (default `models/`), so macros, singular tests and analyses are no longer reviewed as models or counted as downstream impact; Git changes are read from the same directories.
 
 ## 0.1.0
 

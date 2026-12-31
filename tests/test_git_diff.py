@@ -83,3 +83,14 @@ def test_reports_renamed_models_and_keeps_old_paths(git_repo):
     git_repo.commit("rename")
     assert renamed_models(git_repo.root, base) == {"customers": "dim_customers"}
     assert changed_model_names(git_repo.root, base) == ["customers", "dim_customers"]
+
+
+def test_changes_are_read_from_the_declared_model_paths(git_repo):
+    git_repo.write("dbt_project.yml", "name: shop\nmodel-paths: [transform]\n")
+    git_repo.write("transform/orders.sql", "select 1")
+    git_repo.write("macros/helper.sql", "select 1")
+    base = git_repo.commit("base")
+    git_repo.write("transform/orders.sql", "select 2")
+    git_repo.write("macros/helper.sql", "select 2")
+    git_repo.commit("change")
+    assert changed_model_names(git_repo.root, base) == ["orders"]

@@ -1,6 +1,6 @@
 # Architecture
 
-`data-review scan` collects changed model paths from Git (a changed schema YAML file selects the models whose columns or tests differ from the merge base), parses local SQL and schema YAML, creates a reverse dependency graph, executes deterministic rules, scores the results, and renders a report.
+`data-review scan` collects changed model files under the `model-paths` of `dbt_project.yml` (default `models/`) from Git (a changed schema YAML file selects the models whose columns or tests differ from the merge base), parses local SQL and schema YAML, creates a reverse dependency graph, executes deterministic rules, scores the results, and renders a report.
 
 Schema YAML is read with a small built-in reader (`yaml_subset.py`) that covers the subset dbt property files use, so the tool keeps zero runtime dependencies.
 

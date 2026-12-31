@@ -4,7 +4,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from .discovery import SCHEMA_SUFFIXES, is_ignored
+from .discovery import SCHEMA_SUFFIXES, is_ignored, model_paths
 from .models import ModelProperties
 from .schema_parser import parse_properties_text
 
@@ -40,8 +40,8 @@ class PathChange:
 
 
 def path_changes(root: Path, base: str) -> list[PathChange]:
-    """Changes under ``models/`` with git's status letter (A, M, D, R, ...), relative to ``root``."""
-    output = _git(root, "diff", "--name-status", "-z", "--find-renames", "--relative", f"{base}...HEAD", "--", "models")
+    """Changes under the model paths with git's status letter (A, M, D, R, ...), relative to ``root``."""
+    output = _git(root, "diff", "--name-status", "-z", "--find-renames", "--relative", f"{base}...HEAD", "--", *model_paths(root))
     fields = output.split("\0")
     changes: list[PathChange] = []
     index = 0
@@ -57,7 +57,7 @@ def path_changes(root: Path, base: str) -> list[PathChange]:
 
 
 def changed_paths(root: Path, base: str) -> list[str]:
-    """Changed files under ``models/`` (including deleted and renamed-away paths), relative to ``root``."""
+    """Changed files under the model paths (including deleted and renamed-away paths), relative to ``root``."""
     return sorted({path for change in path_changes(root, base) for path in (change.path, change.old_path) if path})
 
 
