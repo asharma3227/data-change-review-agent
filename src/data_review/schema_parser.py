@@ -29,11 +29,12 @@ def parse_properties_text(text: str) -> dict[str, ModelProperties]:
     result: dict[str, ModelProperties] = {}
     for entry in document["models"]:
         if isinstance(entry, dict) and isinstance(entry.get("name"), str):
+            enforced = _contract_enforced(entry)
             result[entry["name"]] = ModelProperties(
                 name=entry["name"],
-                columns=tuple(_column(item) for item in _items(entry.get("columns")) if isinstance(item.get("name"), str)),
+                columns=tuple(_column(item, enforced) for item in _items(entry.get("columns")) if isinstance(item.get("name"), str)),
                 tests=_tests(entry),
-                contract_enforced=_contract_enforced(entry),
+                contract_enforced=enforced,
             )
     return result
 
@@ -69,9 +70,10 @@ def parse_exposures_text(text: str) -> dict[str, list[str]]:
     return {model: sorted(set(names)) for model, names in result.items()}
 
 
-def _column(item: dict[str, Any]) -> Column:
+def _column(item: dict[str, Any], required: bool = False) -> Column:
+    # Every column of an enforced contract is part of the model's public interface.
     return Column(name=item["name"], description=_text(item.get("description")), tests=_tests(item),
-                  data_type=_text(item.get("data_type")))
+                  required=required, data_type=_text(item.get("data_type")))
 
 
 def _tests(entry: dict[str, Any]) -> tuple[str, ...]:

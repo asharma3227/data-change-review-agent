@@ -92,3 +92,10 @@ def test_reads_contract_enforcement_and_column_data_types():
     assert properties["orders"].columns[0].data_type == "bigint"
     assert properties["draft"].contract_enforced is False
     assert properties["draft"].columns[0].data_type is None
+
+
+def test_columns_of_an_enforced_contract_are_required():
+    text = "models:\n  - name: orders\n    config: {contract: {enforced: true}}\n    columns:\n      - name: order_id\n  - name: loose\n    columns:\n      - name: id\n"
+    properties = parse_properties_text(text)
+    assert properties["orders"].columns[0].required is True
+    assert properties["loose"].columns[0].required is False

@@ -42,7 +42,8 @@ RULES: dict[str, Rule] = {rule.id: rule for rule in (
          "upstream schema changes flow through unreviewed. `count(*)` and `exists (select * ...)` are not flagged."),
     Rule("DCR-011", "Required contract column removed", Severity.CRITICAL,
          "A removed column is listed in `required_columns` of the model's data contract "
-         "(`data_contracts/<model>.json`)."),
+         "(`data_contracts/<model>.json`), or belonged to the model's enforced dbt contract "
+         "(`config: {contract: {enforced: true}}`) at the base revision."),
     Rule("DCR-012", "Contracted column data type changed", Severity.HIGH,
          "The model has an enforced dbt contract (`config: {contract: {enforced: true}}`) at the base or on the branch, "
          "and the declared `data_type` of an existing column changed. Comparison ignores case and whitespace, so "

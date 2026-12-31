@@ -86,7 +86,8 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
             result.findings.extend(removed_columns(base_model, model))
             result.findings.extend(contract_type_changes(
                 name, base_columns, model.columns, base_schemas[name].contract_enforced or model.contract_enforced))
-        result.findings.extend(contract_break(name, removed_names, required_columns(root, name)))
+        contracted = required_columns(root, name) | {column.name for column in base_columns if column.required}
+        result.findings.extend(contract_break(name, removed_names, contracted))
         result.findings.extend(missing_migration_note(name, removed_names, has_note(root, config.migration_notes_dir, name),
                                                       config.migration_notes_dir))
         result.findings.extend(unclassified_pii(name, detect(added_names)))

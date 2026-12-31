@@ -119,3 +119,21 @@ def test_type_change_in_an_enforced_contract_is_reported(git_repo, capsys):
     assert [(finding["id"], finding["evidence"]) for finding in report["findings"]] == [
         ("DCR-012", "Contracted column types changed: order_id integer -> varchar."),
     ]
+
+
+def test_removing_a_column_from_an_enforced_dbt_contract_is_critical(git_repo, capsys):
+    schema = (
+        "models:\n  - name: orders\n    config:\n      contract: {enforced: true}\n    columns:\n"
+        "      - name: order_id\n        description: Identifier\n        data_type: integer\n        tests: [unique]\n"
+    )
+    status = "      - name: status\n        description: Status\n        data_type: varchar\n"
+    git_repo.write("models/orders.sql", "select order_id, status from raw")
+    git_repo.write("models/schema.yml", schema + status)
+    git_repo.write("migrations/orders.md", "# orders migration\n")
+    git_repo.commit("base")
+    git_repo.write("models/orders.sql", "select order_id from raw")
+    git_repo.write("models/schema.yml", schema)
+    git_repo.commit("drop status")
+    assert main(["scan", "--base", "HEAD~1", "--project", str(git_repo.root), "--format", "json", "--fail-on", "critical"]) == 2
+    findings = {finding["id"]: finding["evidence"] for finding in json.loads(capsys.readouterr().out)["findings"]}
+    assert findings == {"DCR-001": "Removed columns: status.", "DCR-011": "Required columns removed: status."}

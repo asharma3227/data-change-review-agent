@@ -53,7 +53,7 @@ A changed model selects `*` (including `SELECT DISTINCT *` and qualified `alias.
 
 **Required contract column removed** (severity: critical)
 
-A removed column is listed in `required_columns` of the model's data contract (`data_contracts/<model>.json`).
+A removed column is listed in `required_columns` of the model's data contract (`data_contracts/<model>.json`), or belonged to the model's enforced dbt contract (`config: {contract: {enforced: true}}`) at the base revision.
 
 ## DCR-012
 
