@@ -79,3 +79,16 @@ def test_reads_exposure_dependencies():
 
 def test_files_without_exposures_yield_none():
     assert parse_exposures_text("models:\n  - name: orders\n") == {}
+
+
+def test_reads_contract_enforcement_and_column_data_types():
+    text = (
+        "models:\n  - name: orders\n    config:\n      contract:\n        enforced: true\n    columns:\n"
+        "      - name: order_id\n        data_type: bigint\n"
+        "  - name: draft\n    config: {contract: {enforced: false}}\n    columns:\n      - name: id\n"
+    )
+    properties = parse_properties_text(text)
+    assert properties["orders"].contract_enforced is True
+    assert properties["orders"].columns[0].data_type == "bigint"
+    assert properties["draft"].contract_enforced is False
+    assert properties["draft"].columns[0].data_type is None

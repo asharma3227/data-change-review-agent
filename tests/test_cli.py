@@ -101,3 +101,21 @@ def test_scan_supports_the_text_format(git_repo, capsys):
     output = capsys.readouterr().out
     assert output.startswith("Data Change Review Agent\n")
     assert "- WARNING DCR-006: SELECT * detected (orders)" in output
+
+
+def test_type_change_in_an_enforced_contract_is_reported(git_repo, capsys):
+    contract = (
+        "models:\n  - name: orders\n    config:\n      contract: {enforced: true}\n    columns:\n"
+        "      - name: order_id\n        description: Identifier\n        data_type: TYPE\n        tests: [unique]\n"
+    )
+    git_repo.write("models/orders.sql", "select order_id from raw")
+    git_repo.write("models/schema.yml", contract.replace("TYPE", "integer"))
+    git_repo.commit("base")
+    git_repo.write("models/schema.yml", contract.replace("TYPE", "varchar"))
+    git_repo.commit("change type")
+    assert main(["scan", "--base", "HEAD~1", "--project", str(git_repo.root), "--format", "json", "--fail-on", "high"]) == 2
+    report = json.loads(capsys.readouterr().out)
+    assert report["changed_models"] == ["orders"]
+    assert [(finding["id"], finding["evidence"]) for finding in report["findings"]] == [
+        ("DCR-012", "Contracted column types changed: order_id integer -> varchar."),
+    ]

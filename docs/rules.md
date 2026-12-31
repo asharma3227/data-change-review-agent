@@ -14,6 +14,7 @@ Disable a rule with `disabled_rules` in `config.json`, or accept a known finding
 | [`DCR-005`](#dcr-005) | warning | Columns lack documentation |
 | [`DCR-006`](#dcr-006) | warning | SELECT * detected |
 | [`DCR-011`](#dcr-011) | critical | Required contract column removed |
+| [`DCR-012`](#dcr-012) | high | Contracted column data type changed |
 | [`DCR-013`](#dcr-013) | high | Breaking schema change lacks migration note |
 | [`DCR-014`](#dcr-014) | warning | Dashboard dependencies affected |
 | [`DCR-015`](#dcr-015) | high | Potential PII columns added |
@@ -53,6 +54,12 @@ A changed model selects `*` (including `SELECT DISTINCT *` and qualified `alias.
 **Required contract column removed** (severity: critical)
 
 A removed column is listed in `required_columns` of the model's data contract (`data_contracts/<model>.json`).
+
+## DCR-012
+
+**Contracted column data type changed** (severity: high)
+
+The model has an enforced dbt contract (`config: {contract: {enforced: true}}`) at the base or on the branch, and the declared `data_type` of an existing column changed. Comparison ignores case and whitespace, so `VARCHAR(10)` equals `varchar( 10 )`, but aliases such as `int` and `integer` are reported.
 
 ## DCR-013
 

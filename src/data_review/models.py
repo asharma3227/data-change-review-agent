@@ -17,6 +17,7 @@ class Column:
     description: str | None = None
     tests: tuple[str, ...] = ()
     required: bool = False
+    data_type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ class ModelProperties:
     name: str
     columns: tuple[Column, ...] = ()
     tests: tuple[str, ...] = ()
+    contract_enforced: bool = False
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,7 @@ class Model:
     tests: tuple[str, ...] = ()
     select_items: tuple[SelectItem, ...] = ()
     identifiers: frozenset[str] = frozenset()
+    contract_enforced: bool = False
 
 
 @dataclass(frozen=True)

@@ -33,8 +33,18 @@ def parse_properties_text(text: str) -> dict[str, ModelProperties]:
                 name=entry["name"],
                 columns=tuple(_column(item) for item in _items(entry.get("columns")) if isinstance(item.get("name"), str)),
                 tests=_tests(entry),
+                contract_enforced=_contract_enforced(entry),
             )
     return result
+
+
+def _contract_enforced(entry: dict[str, Any]) -> bool:
+    """``config: {contract: {enforced: true}}`` (or ``contract:`` directly on the model)."""
+    config = entry.get("config")
+    contract = config.get("contract") if isinstance(config, dict) else None
+    if contract is None:
+        contract = entry.get("contract")
+    return isinstance(contract, dict) and contract.get("enforced") is True
 
 
 def parse_exposures(path: Path) -> dict[str, list[str]]:
@@ -60,7 +70,8 @@ def parse_exposures_text(text: str) -> dict[str, list[str]]:
 
 
 def _column(item: dict[str, Any]) -> Column:
-    return Column(name=item["name"], description=_text(item.get("description")), tests=_tests(item))
+    return Column(name=item["name"], description=_text(item.get("description")), tests=_tests(item),
+                  data_type=_text(item.get("data_type")))
 
 
 def _tests(entry: dict[str, Any]) -> tuple[str, ...]:

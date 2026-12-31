@@ -43,6 +43,10 @@ RULES: dict[str, Rule] = {rule.id: rule for rule in (
     Rule("DCR-011", "Required contract column removed", Severity.CRITICAL,
          "A removed column is listed in `required_columns` of the model's data contract "
          "(`data_contracts/<model>.json`)."),
+    Rule("DCR-012", "Contracted column data type changed", Severity.HIGH,
+         "The model has an enforced dbt contract (`config: {contract: {enforced: true}}`) at the base or on the branch, "
+         "and the declared `data_type` of an existing column changed. Comparison ignores case and whitespace, so "
+         "`VARCHAR(10)` equals `varchar( 10 )`, but aliases such as `int` and `integer` are reported."),
     Rule("DCR-013", "Breaking schema change lacks migration note", Severity.HIGH,
          "Columns were removed but there is no migration note at `<migration_notes_dir>/<model>.md` "
          "(default `migrations/`) describing consumers, rollout and rollback."),

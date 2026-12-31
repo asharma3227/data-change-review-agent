@@ -4,6 +4,7 @@
 
 ### Added
 
+- `DCR-012` (high): a column of a model with an enforced dbt contract changed its declared `data_type`. Type-only YAML changes now select the model for review.
 - `--manifest target/manifest.json` (on `scan`, `explain` and `propose`) takes model lineage from dbt's manifest, resolving dynamic, package and versioned refs exactly; it falls back to parsing `ref()` when the file is missing.
 - The Markdown report includes a Mermaid graph of the changed models and everything downstream of them, with changed models highlighted; GitHub renders it in pull request comments.
 - dbt `exposures:` declared in schema YAML count as dashboard dependencies for `DCR-014` and the dashboard impact sections, alongside (or instead of) `metadata/dashboards.json`.

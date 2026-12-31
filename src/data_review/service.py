@@ -16,9 +16,9 @@ from .manifest import load_dependencies
 from .migrations import has_note
 from .models import Finding, Model, ModelProperties, ReviewResult
 from .pii import detect
-from .rules import contract_break, dashboard_impact, deleted_model_referenced, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star, unclassified_pii
+from .rules import contract_break, contract_type_changes, dashboard_impact, deleted_model_referenced, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star, unclassified_pii
 from .schema_diff import added, removed
-from .schema_parser import parse_exposures, parse_properties, parse_schema_text
+from .schema_parser import parse_exposures, parse_properties, parse_properties_text
 from .sql_parser import parse_sql_model
 
 
@@ -36,7 +36,7 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
     config = config or ReviewConfig()
     accepted = accepted or set()
     schemas: dict[str, ModelProperties] = {}
-    base_schemas: dict[str, tuple] = {}
+    base_schemas: dict[str, ModelProperties] = {}
     exposures: dict[str, list[str]] = {}
     for path in project_files(root):
         if path.suffix in SCHEMA_SUFFIXES:
@@ -48,14 +48,15 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
         for relative in schema_files_at(root, base):
             historical = file_at(root, base, relative)
             if historical:
-                base_schemas.update(parse_schema_text(historical))
+                base_schemas.update(parse_properties_text(historical))
     models: dict[str, Model] = {}
     paths: dict[str, Path] = {}
     for path in model_files(root):
         model = parse_sql_model(path, root)
         properties = schemas.get(model.name, ModelProperties(model.name))
         dependencies = manifest_dependencies.get(model.name, model.dependencies)
-        model = Model(**{**model.__dict__, "columns": properties.columns, "tests": properties.tests, "dependencies": dependencies})
+        model = Model(**{**model.__dict__, "columns": properties.columns, "tests": properties.tests, "dependencies": dependencies,
+                         "contract_enforced": properties.contract_enforced})
         models[model.name], paths[model.name] = model, path
     selected = changed_models if changed_models is not None else sorted(models)
     result = ReviewResult(changed_models=selected)
@@ -76,12 +77,15 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
         result.findings.extend(missing_documentation(model))
         result.findings.extend(missing_tests(model))
         result.findings.extend(select_star(model, paths[name]))
-        removed_names = removed(base_schemas.get(name, ()), model.columns)
-        added_names = added(base_schemas.get(name, ()), model.columns)
+        base_columns = base_schemas[name].columns if name in base_schemas else ()
+        removed_names = removed(base_columns, model.columns)
+        added_names = added(base_columns, model.columns)
         result.impacted_columns[name] = downstream_consumers(models, name, removed_names)
         if name in base_schemas:
-            base_model = Model(name=name, path=model.path, columns=base_schemas[name])
+            base_model = Model(name=name, path=model.path, columns=base_columns)
             result.findings.extend(removed_columns(base_model, model))
+            result.findings.extend(contract_type_changes(
+                name, base_columns, model.columns, base_schemas[name].contract_enforced or model.contract_enforced))
         result.findings.extend(contract_break(name, removed_names, required_columns(root, name)))
         result.findings.extend(missing_migration_note(name, removed_names, has_note(root, config.migration_notes_dir, name),
                                                       config.migration_notes_dir))

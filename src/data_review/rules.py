@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .models import Finding, Model
+from .models import Column, Finding, Model
 from .registry import rule
 from .sql_parser import has_select_star
 
@@ -59,6 +59,26 @@ def contract_break(model: str, removed: list[str], required: set[str]) -> list[F
         return []
     return [_finding("DCR-011", model, f"Required columns removed: {', '.join(broken)}.",
                      "Version the contract and complete a consumer migration.")]
+
+
+def contract_type_changes(model: str, before: tuple[Column, ...], after: tuple[Column, ...], enforced: bool) -> list[Finding]:
+    """Columns of an enforced dbt contract whose declared ``data_type`` changed."""
+    if not enforced:
+        return []
+    previous = {column.name: column.data_type for column in before}
+    changes = [
+        f"{column.name} {previous[column.name] or '(none)'} -> {column.data_type or '(none)'}"
+        for column in after
+        if column.name in previous and _normalise_type(previous[column.name]) != _normalise_type(column.data_type)
+    ]
+    if not changes:
+        return []
+    return [_finding("DCR-012", model, f"Contracted column types changed: {', '.join(changes)}.",
+                     "Keep the old type, or publish a new model version and migrate consumers before removing the old one.")]
+
+
+def _normalise_type(data_type: str | None) -> str | None:
+    return "".join(data_type.lower().split()) if data_type else None
 
 
 def missing_migration_note(model: str, removed: list[str], has_note: bool, directory: str = "migrations") -> list[Finding]:
