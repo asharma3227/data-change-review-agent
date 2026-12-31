@@ -15,7 +15,10 @@ class ReviewConfig:
 def load(path: Path | None) -> ReviewConfig:
     if path is None or not path.exists():
         return ReviewConfig()
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"invalid JSON in configuration {path}: {error}") from error
     return ReviewConfig(
         disabled_rules=frozenset(data.get("disabled_rules", [])),
         migration_notes_dir=data.get("migration_notes_dir", "migrations"),

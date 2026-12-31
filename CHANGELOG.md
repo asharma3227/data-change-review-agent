@@ -18,6 +18,7 @@
 - Selected columns come from the model's final `SELECT` (CTE bodies are skipped and `select * from <cte>` is resolved), are split only at top-level commas so `coalesce(a, b) as c` is one column, and no longer include `distinct`.
 - `DCR-006` detects `select distinct *` and qualified `alias.*` items anywhere in a SELECT list, and no longer flags `exists (select * ...)`.
 - Column impact finds models that consume a removed column through `select *`, under a new alias (`email as contact`), or only in joins and filters, and follows renames and pass-throughs further downstream. Previously only downstream models with an output column of the same name were listed.
+- An unknown `--base` revision, a project outside Git, a missing project directory or invalid `--config`/`--baseline` JSON now prints one `data-review: error: ...` line and exits with status 1 instead of a traceback.
 
 ## 0.1.0
 

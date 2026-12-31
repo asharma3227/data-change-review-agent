@@ -10,7 +10,10 @@ from .schema_parser import parse_properties_text
 
 
 def _git(root: Path, *args: str) -> str:
-    result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+    try:
+        result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+    except FileNotFoundError as error:
+        raise RuntimeError("git is not installed or not on PATH") from error
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or f"git {args[0]} failed")
     return result.stdout
@@ -23,7 +26,10 @@ def merge_base(root: Path, base: str) -> str:
     commit; historical files must be read from the same commit, otherwise
     work merged into ``base`` after branching looks like a change on HEAD.
     """
-    return _git(root, "merge-base", base, "HEAD").strip()
+    try:
+        return _git(root, "merge-base", base, "HEAD").strip()
+    except RuntimeError as error:
+        raise RuntimeError(f"cannot compare with base revision {base!r}: {error}") from error
 
 
 @dataclass(frozen=True)

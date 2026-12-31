@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from . import __version__
@@ -43,8 +44,19 @@ def _review_options(parser: argparse.ArgumentParser) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return _run(args)
+    except (RuntimeError, ValueError, OSError) as error:
+        print(f"{parser.prog}: error: {error}", file=sys.stderr)
+        return 1
+
+
+def _run(args: argparse.Namespace) -> int:
     root = args.project.resolve()
+    if not root.is_dir():
+        raise ValueError(f"project directory not found: {root}")
     base = merge_base(root, args.base)
     changed = changed_model_names(root, base)
     result = inspect_project(root, changed, base=base, config=load_config(args.config), accepted=load_baseline(args.baseline),

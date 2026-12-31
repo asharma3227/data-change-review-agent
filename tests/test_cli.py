@@ -42,3 +42,40 @@ def test_deleting_a_referenced_model_fails_a_critical_gate(git_repo, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["changed_models"] == ["stg_orders"]
     assert [finding["id"] for finding in report["findings"]] == ["DCR-002"]
+
+
+def test_unknown_base_revision_is_a_one_line_error(git_repo, capsys):
+    git_repo.write("models/orders.sql", "select 1")
+    git_repo.commit("base")
+    assert main(["scan", "--base", "no-such-branch", "--project", str(git_repo.root)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("data-review: error: cannot compare with base revision 'no-such-branch':")
+    assert len(captured.err.strip().splitlines()) == 1
+
+
+def test_project_outside_git_and_missing_project_are_errors(tmp_path, capsys):
+    assert main(["scan", "--project", str(tmp_path)]) == 1
+    assert "data-review: error:" in capsys.readouterr().err
+    assert main(["explain", "--project", str(tmp_path / "missing")]) == 1
+    assert "project directory not found" in capsys.readouterr().err
+
+
+def test_invalid_baseline_or_config_json_is_reported_with_its_path(git_repo, capsys):
+    git_repo.write("models/orders.sql", "select 1")
+    git_repo.commit("base")
+    broken = git_repo.root / "broken.json"
+    broken.write_text("{not json")
+    for option in ("--baseline", "--config"):
+        assert main(["scan", "--base", "HEAD", "--project", str(git_repo.root), option, str(broken)]) == 1
+        err = capsys.readouterr().err
+        assert "invalid JSON" in err and "broken.json" in err
+
+
+def test_baseline_entries_without_required_keys_are_reported(git_repo, capsys):
+    git_repo.write("models/orders.sql", "select 1")
+    git_repo.commit("base")
+    baseline = git_repo.root / "baseline.json"
+    baseline.write_text(json.dumps({"accepted_findings": [{"rule_id": "DCR-006"}]}))
+    assert main(["scan", "--base", "HEAD", "--project", str(git_repo.root), "--baseline", str(baseline)]) == 1
+    assert "needs 'rule_id' and 'model'" in capsys.readouterr().err

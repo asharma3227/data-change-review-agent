@@ -23,6 +23,8 @@ data-review propose --base main
 
 `explain` uses the already-computed deterministic evidence; it does not call an external model. `propose` creates text-only suggestions and never edits a project.
 
+Exit codes: `0` when the review completed, `2` when `--fail-on` found a finding at or above the chosen severity, and `1` when the review could not run (for example an unknown `--base` revision, a directory outside Git, or invalid JSON in `--config`/`--baseline`); the reason is printed as a single line on stderr.
+
 ## Privacy
 
 The MVP is local-only. It reads Git metadata and repository files on your machine; it does not call external services or an LLM.

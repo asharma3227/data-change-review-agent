@@ -9,8 +9,13 @@ from .models import Finding
 def load(path: Path | None) -> set[tuple[str, str]]:
     if path is None or not path.exists():
         return set()
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return {(item["rule_id"], item["model"]) for item in data.get("accepted_findings", [])}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {(item["rule_id"], item["model"]) for item in data.get("accepted_findings", [])}
+    except json.JSONDecodeError as error:
+        raise ValueError(f"invalid JSON in baseline {path}: {error}") from error
+    except (KeyError, TypeError, AttributeError) as error:
+        raise ValueError(f"baseline {path}: each accepted finding needs 'rule_id' and 'model'") from error
 
 
 def filter_accepted(findings: list[Finding], accepted: set[tuple[str, str]]) -> list[Finding]:
