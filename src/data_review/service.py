@@ -11,7 +11,7 @@ from .dashboards import load as load_dashboards
 from .dashboards import merge as merge_dashboards
 from .discovery import SCHEMA_SUFFIXES, model_files, project_files
 from .git_diff import file_at, schema_files_at
-from .lineage import downstream
+from .lineage import downstream, impact_edges
 from .migrations import has_note
 from .models import Finding, Model, ModelProperties, ReviewResult
 from .pii import detect
@@ -83,6 +83,7 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
         result.findings.extend(unclassified_pii(name, detect(added_names)))
         result.findings.extend(dashboard_impact(name, dashboards))
         _anchor(result.findings, start, model.path)
+    result.lineage_edges = impact_edges(models, selected)
     result.findings = filter_accepted(result.findings, accepted)
     result.findings = [finding for finding in result.findings if finding.rule_id not in config.disabled_rules]
     return result

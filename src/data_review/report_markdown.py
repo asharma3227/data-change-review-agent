@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .lineage import impact_mermaid
 from .models import ReviewResult
 from .scoring import level, score
 
@@ -20,6 +21,9 @@ def render(result: ReviewResult) -> str:
     lines.extend(["", "## Downstream impact"])
     for name, impacted in result.impacted_models.items():
         lines.append(f"- `{name}` → {', '.join(f'`{item}`' for item in impacted) if impacted else 'no local downstream models'}")
+    if result.lineage_edges:
+        # GitHub and GitLab render this block as a graph in pull request comments.
+        lines.extend(["", "```mermaid", impact_mermaid(result.lineage_edges, result.changed_models).rstrip(), "```"])
     if result.impacted_dashboards:
         lines.extend(["", "## Dashboard impact"])
         for name, dashboards in result.impacted_dashboards.items():

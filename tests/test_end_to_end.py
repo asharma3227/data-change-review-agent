@@ -115,6 +115,7 @@ def test_markdown_and_explain_describe_the_change(retail, capsys):
     markdown = capsys.readouterr().out
     assert "- `dim_customer` → `fct_orders`" in markdown
     assert "- `dim_customer.email` → `fct_orders`" in markdown
+    assert '```mermaid\ngraph LR\n    n1["dim_customer"]\n    n2["fct_orders"]\n    n1 --> n2\n' in markdown
     assert main(["explain", "--base", "main", "--project", str(retail.root)]) == 0
     explanation = capsys.readouterr().out
     assert explanation.startswith("The deterministic risk level is HIGH for dim_customer.")

@@ -68,3 +68,4 @@ class ReviewResult:
     impacted_dashboards: dict[str, list[str]] = field(default_factory=dict)
     impacted_columns: dict[str, dict[str, list[str]]] = field(default_factory=dict)
     changed_models: list[str] = field(default_factory=list)
+    lineage_edges: list[tuple[str, str]] = field(default_factory=list)
