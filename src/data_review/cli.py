@@ -8,7 +8,7 @@ from .audit import append as append_audit
 from .baseline import load as load_baseline
 from .config import load as load_config
 from .explain import render as explain_review
-from .git_diff import changed_model_names
+from .git_diff import changed_model_names, merge_base
 from .policy import exceeds
 from .proposals import render_markdown as proposal_report
 from .report_sarif import render as sarif_report
@@ -45,8 +45,9 @@ def _review_options(parser: argparse.ArgumentParser) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     root = args.project.resolve()
-    changed = changed_model_names(root, args.base)
-    result = inspect_project(root, changed, base=args.base, config=load_config(args.config), accepted=load_baseline(args.baseline))
+    base = merge_base(root, args.base)
+    changed = changed_model_names(root, base)
+    result = inspect_project(root, changed, base=base, config=load_config(args.config), accepted=load_baseline(args.baseline))
     if args.command == "explain":
         print(explain_review(result))
         return 0

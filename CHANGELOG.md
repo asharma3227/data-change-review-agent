@@ -8,6 +8,7 @@
 - Base-revision schemas are read relative to `--project`, so projects in a repository subdirectory (such as `examples/retail_dbt_project`) detect removed columns.
 - Schema YAML is read structurally: any consistent indentation (including unindented lists) works, `sources:` entries are no longer treated as models, an empty `description:` no longer swallows the next key, and only entries under `tests:` count as tests (description text such as "should be unique" no longer does). Package tests such as `dbt_utils.*` are recognised.
 - `DCR-004` counts tests declared under `data_tests:` (dbt 1.8+) and model-level tests such as `dbt_utils.unique_combination_of_columns`.
+- Base schemas are read from the merge base of `--base` and `HEAD`, the same commit the changed-file list is computed from, so columns added to the base branch after branching are no longer reported as removed.
 
 ## 0.1.0
 
