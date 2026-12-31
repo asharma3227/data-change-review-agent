@@ -15,6 +15,7 @@
 - Base schemas are read from the merge base of `--base` and `HEAD`, the same commit the changed-file list is computed from, so columns added to the base branch after branching are no longer reported as removed.
 - A change made only in schema YAML (for example removing a documented column) now selects the affected models for review, and property files that were deleted or renamed are still compared against their base content.
 - `ref('package', 'model')` and versioned `ref('model', v=2)` calls are part of the lineage, and refs, sources and `SELECT *` inside `--`, `/* */` or Jinja `{# #}` comments are ignored.
+- Selected columns come from the model's final `SELECT` (CTE bodies are skipped and `select * from <cte>` is resolved), are split only at top-level commas so `coalesce(a, b) as c` is one column, and no longer include `distinct`.
 
 ## 0.1.0
 
