@@ -19,7 +19,10 @@ def changed_model_names(root: Path, base: str) -> list[str]:
 
 
 def file_at(root: Path, revision: str, path: str) -> str | None:
+    """Return ``path`` (relative to ``root``) as it was at ``revision``, or None."""
+    # "rev:./path" is resolved from the working directory, so projects that
+    # live in a subdirectory of the repository read the right historical file.
     result = subprocess.run(
-        ["git", "show", f"{revision}:{path}"], cwd=root, capture_output=True, text=True, check=False,
+        ["git", "show", f"{revision}:./{path}"], cwd=root, capture_output=True, text=True, check=False,
     )
     return result.stdout if result.returncode == 0 else None

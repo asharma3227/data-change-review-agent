@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _review_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--base", default="main", help="Base revision (default: main).")
-    parser.add_argument("--project", type=Path, default=Path.cwd(), help="Repository root (default: current directory).")
+    parser.add_argument("--project", type=Path, default=Path.cwd(), help="dbt project directory; may be a subdirectory of the Git repository (default: current directory).")
     parser.add_argument("--config", type=Path, help="Optional JSON configuration file.")
     parser.add_argument("--baseline", type=Path, help="Optional JSON accepted-finding baseline.")
 

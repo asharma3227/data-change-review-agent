@@ -29,7 +29,7 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
         if path.suffix in {".yml", ".yaml"}:
             schemas.update(parse_schema(path))
             if base:
-                historical = file_at(root, base, str(path.relative_to(root)))
+                historical = file_at(root, base, path.relative_to(root).as_posix())
                 if historical:
                     base_schemas.update(parse_schema_text(historical))
     models: dict[str, Model] = {}
