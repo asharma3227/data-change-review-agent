@@ -7,8 +7,8 @@ from .column_impact import downstream_consumers
 from .config import ReviewConfig
 from .contracts import required_columns
 from .dashboards import load as load_dashboards
-from .discovery import model_files, project_files
-from .git_diff import file_at
+from .discovery import SCHEMA_SUFFIXES, model_files, project_files
+from .git_diff import file_at, schema_files_at
 from .lineage import downstream
 from .migrations import has_note
 from .models import Model, ModelProperties, ReviewResult
@@ -26,12 +26,15 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
     schemas: dict[str, ModelProperties] = {}
     base_schemas: dict[str, tuple] = {}
     for path in project_files(root):
-        if path.suffix in {".yml", ".yaml"}:
+        if path.suffix in SCHEMA_SUFFIXES:
             schemas.update(parse_properties(path))
-            if base:
-                historical = file_at(root, base, path.relative_to(root).as_posix())
-                if historical:
-                    base_schemas.update(parse_schema_text(historical))
+    if base:
+        # Read every property file that existed at the base, including ones
+        # since deleted or renamed, so their documented columns are compared.
+        for relative in schema_files_at(root, base):
+            historical = file_at(root, base, relative)
+            if historical:
+                base_schemas.update(parse_schema_text(historical))
     models: dict[str, Model] = {}
     paths: dict[str, Path] = {}
     for path in model_files(root):

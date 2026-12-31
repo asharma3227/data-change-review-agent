@@ -11,7 +11,7 @@ python -m pip install -e '.[dev]'
 data-review scan --base main --project /path/to/dbt-project --output artifacts/review.md
 ```
 
-Use `--format json` for machine-readable output. The initial release detects changed SQL models, extracts dbt `ref()` dependencies, traces model-level downstream impact, and checks for missing tests, documentation, and `SELECT *`.
+Use `--format json` for machine-readable output. The initial release detects changed SQL models (and models whose columns or tests changed only in schema YAML), extracts dbt `ref()` dependencies, traces model-level downstream impact, and checks for missing tests, documentation, and `SELECT *`.
 
 ## Review commands
 

@@ -3,6 +3,10 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from .discovery import SCHEMA_SUFFIXES, is_ignored
+from .models import ModelProperties
+from .schema_parser import parse_properties_text
+
 
 def _git(root: Path, *args: str) -> str:
     result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
@@ -22,12 +26,38 @@ def merge_base(root: Path, base: str) -> str:
 
 
 def changed_paths(root: Path, base: str) -> list[str]:
-    output = _git(root, "diff", "--name-only", f"{base}...HEAD", "--", "models")
+    """Changed files under ``models/``, relative to the project directory ``root``."""
+    output = _git(root, "diff", "--name-only", "--relative", f"{base}...HEAD", "--", "models")
     return [line for line in output.splitlines() if line]
 
 
 def changed_model_names(root: Path, base: str) -> list[str]:
-    return sorted(Path(path).stem for path in changed_paths(root, base) if path.endswith(".sql"))
+    paths = changed_paths(root, base)
+    names = {Path(path).stem for path in paths if path.endswith(".sql")}
+    names |= _models_with_changed_properties(root, base, [path for path in paths if Path(path).suffix in SCHEMA_SUFFIXES])
+    return sorted(names)
+
+
+def _models_with_changed_properties(root: Path, base: str, paths: list[str]) -> set[str]:
+    """Models whose columns or tests differ between ``base`` and the working tree.
+
+    All changed property files are merged on each side first, so a model
+    whose YAML merely moved from one changed file to another is not reported.
+    """
+    before: dict[str, ModelProperties] = {}
+    after: dict[str, ModelProperties] = {}
+    for path in paths:
+        before.update(parse_properties_text(file_at(root, base, path) or ""))
+        current = root / path
+        if current.is_file():
+            after.update(parse_properties_text(current.read_text(encoding="utf-8")))
+    return {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
+
+
+def schema_files_at(root: Path, revision: str) -> list[str]:
+    """Property files that existed under ``root`` at ``revision``, relative to ``root``."""
+    output = _git(root, "ls-tree", "-r", "--name-only", revision, "--", ".")
+    return [line for line in output.splitlines() if Path(line).suffix in SCHEMA_SUFFIXES and not is_ignored(Path(line))]
 
 
 def file_at(root: Path, revision: str, path: str) -> str | None:
