@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .columns import selected_columns
+from .columns import has_star, selected_columns
 from .models import Model
 from .sources import extract
 
@@ -15,7 +15,6 @@ REF = re.compile(
     r"\s*\)"
 )
 MATERIALIZED = re.compile(r"materialized\s*=\s*['\"]([^'\"]+)['\"]")
-SELECT_STAR = re.compile(r"\bselect\s+\*", re.IGNORECASE)
 _COMMENT_OR_STRING = re.compile(r"\{#.*?#\}|/\*.*?\*/|--[^\n]*|'(?:[^']|'')*'|\"[^\"]*\"", re.DOTALL)
 
 
@@ -48,7 +47,7 @@ def parse_sql_model(path: Path, root: Path) -> Model:
 
 
 def has_select_star(path: Path) -> bool:
-    return bool(SELECT_STAR.search(strip_comments(path.read_text(encoding="utf-8"))))
+    return has_star(strip_comments(path.read_text(encoding="utf-8")))
 
 
 def _first(pattern: re.Pattern[str], text: str) -> str | None:

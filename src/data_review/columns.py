@@ -49,6 +49,18 @@ def selected_columns(sql: str) -> tuple[str, ...]:
     return tuple(item.name for item in items if item.name)
 
 
+def has_star(sql: str) -> bool:
+    """Whether any SELECT in ``sql`` (including CTEs and subqueries) selects ``*`` or ``alias.*``."""
+    tokens = _tokens(sql)
+    return any(item.star for start in _selects(tokens) if not _in_exists(tokens, start) for item in _items(tokens, start))
+
+
+def _in_exists(tokens: list[tuple[str, int]], select: int) -> bool:
+    """``exists (select * ...)`` only tests for rows, so its ``*`` is harmless."""
+    previous = [text.lower() for text, _ in tokens[max(0, select - 4):select] if not text.isspace()]
+    return previous[-2:] == ["exists", "("]
+
+
 # -- tokenising ---------------------------------------------------------
 def _tokens(sql: str) -> list[tuple[str, int]]:
     """Tokens paired with their parenthesis depth."""
