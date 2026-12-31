@@ -42,6 +42,8 @@ def _review_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--project", type=Path, default=Path.cwd(), help="dbt project directory; may be a subdirectory of the Git repository (default: current directory).")
     parser.add_argument("--config", type=Path, help="Optional JSON configuration file.")
     parser.add_argument("--baseline", type=Path, help="Optional JSON accepted-finding baseline.")
+    parser.add_argument("--manifest", type=Path,
+                        help="dbt target/manifest.json for exact lineage; falls back to parsing ref() when the file is missing.")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -61,8 +63,12 @@ def _run(args: argparse.Namespace) -> int:
     base = merge_base(root, args.base)
     changed = changed_model_names(root, base)
     config = load_config(args.config)
+    manifest = args.manifest
+    if manifest is not None and not manifest.is_file():
+        print(f"data-review: warning: manifest {manifest} not found; parsing ref() from SQL for lineage", file=sys.stderr)
+        manifest = None
     result = inspect_project(root, changed, base=base, config=config, accepted=load_baseline(args.baseline),
-                             renamed=renamed_models(root, base))
+                             renamed=renamed_models(root, base), manifest=manifest)
     if args.command == "explain":
         print(explain_review(result))
         return 0

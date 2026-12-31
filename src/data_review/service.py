@@ -12,6 +12,7 @@ from .dashboards import merge as merge_dashboards
 from .discovery import SCHEMA_SUFFIXES, model_files, project_files
 from .git_diff import file_at, schema_files_at
 from .lineage import downstream, impact_edges
+from .manifest import load_dependencies
 from .migrations import has_note
 from .models import Finding, Model, ModelProperties, ReviewResult
 from .pii import detect
@@ -23,12 +24,15 @@ from .sql_parser import parse_sql_model
 
 def inspect_project(root: Path, changed_models: list[str] | None = None, *, base: str | None = None,
                     config: ReviewConfig | None = None, accepted: set[tuple[str, str]] | None = None,
-                    renamed: dict[str, str] | None = None) -> ReviewResult:
+                    renamed: dict[str, str] | None = None, manifest: Path | None = None) -> ReviewResult:
     """Review ``changed_models`` (all models when None).
 
     A selected name that no longer exists in the project is treated as a
     deleted model; ``renamed`` maps old names to new ones for its evidence.
+    With ``manifest`` (dbt's manifest.json), model dependencies come from
+    the manifest; models it does not know keep the ``ref()`` parsed from SQL.
     """
+    manifest_dependencies = load_dependencies(manifest) if manifest else {}
     config = config or ReviewConfig()
     accepted = accepted or set()
     schemas: dict[str, ModelProperties] = {}
@@ -50,7 +54,8 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
     for path in model_files(root):
         model = parse_sql_model(path, root)
         properties = schemas.get(model.name, ModelProperties(model.name))
-        model = Model(**{**model.__dict__, "columns": properties.columns, "tests": properties.tests})
+        dependencies = manifest_dependencies.get(model.name, model.dependencies)
+        model = Model(**{**model.__dict__, "columns": properties.columns, "tests": properties.tests, "dependencies": dependencies})
         models[model.name], paths[model.name] = model, path
     selected = changed_models if changed_models is not None else sorted(models)
     result = ReviewResult(changed_models=selected)

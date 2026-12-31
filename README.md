@@ -15,6 +15,15 @@ The default Markdown report includes a Mermaid impact graph that GitHub renders 
 
 Dashboard impact (`DCR-014`) uses the dbt `exposures:` already declared in your schema YAML; a `metadata/dashboards.json` file mapping dashboards to models can add dashboards that are not modelled as exposures.
 
+Lineage is read from `ref()` calls in the SQL by default. For exact lineage, including dynamic refs, package models and versioned models, pass the manifest dbt writes when it parses or compiles the project:
+
+```bash
+dbt parse
+data-review scan --base main --manifest target/manifest.json
+```
+
+The path is relative to the current directory. Models missing from the manifest (for example ones added after it was built) keep their parsed `ref()` lineage, and if the file does not exist the scan warns and falls back to SQL parsing.
+
 ## Review commands
 
 ```bash
