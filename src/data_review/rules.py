@@ -16,9 +16,9 @@ def missing_documentation(model: Model) -> list[Finding]:
 
 
 def missing_tests(model: Model) -> list[Finding]:
-    if model.columns and not any(column.tests for column in model.columns):
+    if model.columns and not model.tests and not any(column.tests for column in model.columns):
         return [Finding("DCR-004", Severity.WARNING, "Changed model has no tests", model.name,
-                        "No dbt tests were found in its documented columns.", "Add not_null, unique, or domain-specific tests.")]
+                        "No dbt tests were found on the model or its documented columns.", "Add not_null, unique, or domain-specific tests.")]
     return []
 
 

@@ -20,6 +20,14 @@ class Column:
 
 
 @dataclass(frozen=True)
+class ModelProperties:
+    """What a schema YAML file declares about one model."""
+    name: str
+    columns: tuple[Column, ...] = ()
+    tests: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Model:
     name: str
     path: str
@@ -29,6 +37,7 @@ class Model:
     columns: tuple[Column, ...] = ()
     description: str | None = None
     materialized: str | None = None
+    tests: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

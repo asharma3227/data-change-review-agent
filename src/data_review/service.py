@@ -11,11 +11,11 @@ from .discovery import model_files, project_files
 from .git_diff import file_at
 from .lineage import downstream
 from .migrations import has_note
-from .models import Model, ReviewResult
+from .models import Model, ModelProperties, ReviewResult
 from .pii import detect
 from .rules import contract_break, dashboard_impact, missing_documentation, missing_migration_note, missing_tests, removed_columns, select_star, unclassified_pii
 from .schema_diff import added, removed
-from .schema_parser import parse_schema, parse_schema_text
+from .schema_parser import parse_properties, parse_schema_text
 from .sql_parser import parse_sql_model
 
 
@@ -23,11 +23,11 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
                     config: ReviewConfig | None = None, accepted: set[tuple[str, str]] | None = None) -> ReviewResult:
     config = config or ReviewConfig()
     accepted = accepted or set()
-    schemas: dict[str, tuple] = {}
+    schemas: dict[str, ModelProperties] = {}
     base_schemas: dict[str, tuple] = {}
     for path in project_files(root):
         if path.suffix in {".yml", ".yaml"}:
-            schemas.update(parse_schema(path))
+            schemas.update(parse_properties(path))
             if base:
                 historical = file_at(root, base, path.relative_to(root).as_posix())
                 if historical:
@@ -36,7 +36,8 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
     paths: dict[str, Path] = {}
     for path in model_files(root):
         model = parse_sql_model(path, root)
-        model = Model(**{**model.__dict__, "columns": schemas.get(model.name, ())})
+        properties = schemas.get(model.name, ModelProperties(model.name))
+        model = Model(**{**model.__dict__, "columns": properties.columns, "tests": properties.tests})
         models[model.name], paths[model.name] = model, path
     selected = changed_models if changed_models is not None else sorted(models)
     result = ReviewResult(changed_models=selected)

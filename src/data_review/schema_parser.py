@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .models import Column
+from .models import Column, ModelProperties
 from .yaml_subset import load
 
 
@@ -13,20 +13,36 @@ def parse_schema(path: Path) -> dict[str, tuple[Column, ...]]:
 
 
 def parse_schema_text(text: str) -> dict[str, tuple[Column, ...]]:
+    return {name: properties.columns for name, properties in parse_properties_text(text).items()}
+
+
+def parse_properties(path: Path) -> dict[str, ModelProperties]:
+    return parse_properties_text(path.read_text(encoding="utf-8"))
+
+
+def parse_properties_text(text: str) -> dict[str, ModelProperties]:
+    """Return everything the review uses from the ``models:`` list of a property file."""
     document = load(text)
     if not isinstance(document, dict) or not isinstance(document.get("models"), list):
         return {}
-    result: dict[str, tuple[Column, ...]] = {}
+    result: dict[str, ModelProperties] = {}
     for entry in document["models"]:
         if isinstance(entry, dict) and isinstance(entry.get("name"), str):
-            result[entry["name"]] = tuple(
-                _column(item) for item in _items(entry.get("columns")) if isinstance(item.get("name"), str)
+            result[entry["name"]] = ModelProperties(
+                name=entry["name"],
+                columns=tuple(_column(item) for item in _items(entry.get("columns")) if isinstance(item.get("name"), str)),
+                tests=_tests(entry),
             )
     return result
 
 
 def _column(item: dict[str, Any]) -> Column:
-    return Column(name=item["name"], description=_text(item.get("description")), tests=_test_names(item.get("tests")))
+    return Column(name=item["name"], description=_text(item.get("description")), tests=_tests(item))
+
+
+def _tests(entry: dict[str, Any]) -> tuple[str, ...]:
+    # dbt 1.8 renamed `tests:` to `data_tests:`; both spellings remain valid.
+    return _test_names(entry.get("tests")) + _test_names(entry.get("data_tests"))
 
 
 def _items(value: Any) -> list[dict[str, Any]]:

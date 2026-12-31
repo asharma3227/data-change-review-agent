@@ -1,6 +1,6 @@
 # Built-in rules
 
-- `DCR-004`: a documented changed model has no tests.
+- `DCR-004`: a documented changed model has no tests. Tests declared under `tests:` or `data_tests:`, on the model or on any column, all count.
 - `DCR-005`: a documented column has no description.
 - `DCR-006`: a model contains `SELECT *`.
 

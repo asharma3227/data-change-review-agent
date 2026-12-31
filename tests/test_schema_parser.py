@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from data_review.schema_parser import parse_schema, parse_schema_text
+from data_review.schema_parser import parse_properties_text, parse_schema, parse_schema_text
 
 
 def test_reads_schema_columns_and_tests():
@@ -52,3 +52,14 @@ def test_reads_package_and_configured_test_names():
 
 def test_non_schema_yaml_yields_no_models():
     assert parse_schema_text("name: retail_demo\nmodels:\n  retail_demo:\n    +materialized: view\n") == {}
+
+
+def test_reads_data_tests_and_model_level_tests():
+    text = (
+        "models:\n  - name: orders\n    data_tests:\n      - dbt_utils.unique_combination_of_columns:\n"
+        "          combination_of_columns: [order_id, line]\n    columns:\n      - name: order_id\n"
+        "        data_tests: [not_null]\n        tests: [unique]\n"
+    )
+    properties = parse_properties_text(text)["orders"]
+    assert properties.tests == ("dbt_utils.unique_combination_of_columns",)
+    assert properties.columns[0].tests == ("unique", "not_null")
