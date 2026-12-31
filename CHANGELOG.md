@@ -19,6 +19,7 @@
 - `DCR-006` detects `select distinct *` and qualified `alias.*` items anywhere in a SELECT list, and no longer flags `exists (select * ...)`.
 - Column impact finds models that consume a removed column through `select *`, under a new alias (`email as contact`), or only in joins and filters, and follows renames and pass-throughs further downstream. Previously only downstream models with an output column of the same name were listed.
 - An unknown `--base` revision, a project outside Git, a missing project directory or invalid `--config`/`--baseline` JSON now prints one `data-review: error: ...` line and exits with status 1 instead of a traceback.
+- `propose` and the `DCR-013` recommendation use the configured `migration_notes_dir` instead of always pointing at `migrations/`.
 
 ## 0.1.0
 

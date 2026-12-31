@@ -59,13 +59,14 @@ def _run(args: argparse.Namespace) -> int:
         raise ValueError(f"project directory not found: {root}")
     base = merge_base(root, args.base)
     changed = changed_model_names(root, base)
-    result = inspect_project(root, changed, base=base, config=load_config(args.config), accepted=load_baseline(args.baseline),
+    config = load_config(args.config)
+    result = inspect_project(root, changed, base=base, config=config, accepted=load_baseline(args.baseline),
                              renamed=renamed_models(root, base))
     if args.command == "explain":
         print(explain_review(result))
         return 0
     if args.command == "propose":
-        print(proposal_report(result), end="")
+        print(proposal_report(result, config.migration_notes_dir), end="")
         return 0
     output = {"json": json_report, "html": html_report, "markdown": markdown_report, "sarif": sarif_report}[args.format](result)
     if args.output:

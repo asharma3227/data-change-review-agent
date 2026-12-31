@@ -79,3 +79,14 @@ def test_baseline_entries_without_required_keys_are_reported(git_repo, capsys):
     baseline.write_text(json.dumps({"accepted_findings": [{"rule_id": "DCR-006"}]}))
     assert main(["scan", "--base", "HEAD", "--project", str(git_repo.root), "--baseline", str(baseline)]) == 1
     assert "needs 'rule_id' and 'model'" in capsys.readouterr().err
+
+
+def test_propose_honours_the_configured_migration_notes_dir(git_repo, capsys):
+    git_repo.write("models/customers.sql", "select customer_id from raw")
+    git_repo.write("models/schema.yml", SCHEMA + "      - name: email\n        description: Email\n")
+    git_repo.commit("base")
+    git_repo.write("models/schema.yml", SCHEMA)
+    git_repo.write("review.json", json.dumps({"migration_notes_dir": "docs/migrations"}))
+    git_repo.commit("drop email")
+    assert main(["propose", "--base", "HEAD~1", "--project", str(git_repo.root), "--config", str(git_repo.root / "review.json")]) == 0
+    assert "## `docs/migrations/customers.md`" in capsys.readouterr().out

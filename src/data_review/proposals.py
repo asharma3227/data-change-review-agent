@@ -12,20 +12,21 @@ class Proposal:
     reason: str
 
 
-def generate(result: ReviewResult) -> list[Proposal]:
+def generate(result: ReviewResult, migration_notes_dir: str = "migrations") -> list[Proposal]:
     proposals: list[Proposal] = []
+    directory = migration_notes_dir.strip("/") or "."
     for finding in result.findings:
         if finding.rule_id == "DCR-013":
             proposals.append(Proposal(
-                path=f"migrations/{finding.model}.md",
+                path=f"{directory}/{finding.model}.md",
                 reason=finding.title,
                 content=f"# {finding.model} migration\n\n## Change\n{finding.evidence}\n\n## Consumers\n- Identify downstream owners.\n\n## Rollback\n- Restore the removed column or revert this release.\n",
             ))
     return proposals
 
 
-def render_markdown(result: ReviewResult) -> str:
-    proposals = generate(result)
+def render_markdown(result: ReviewResult, migration_notes_dir: str = "migrations") -> str:
+    proposals = generate(result, migration_notes_dir)
     if not proposals:
         return "# Safe remediation proposals\n\nNo patch proposals were generated.\n"
     parts = ["# Safe remediation proposals", "", "These are suggestions only; no files were changed."]

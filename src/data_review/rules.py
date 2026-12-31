@@ -56,11 +56,11 @@ def contract_break(model: str, removed: list[str], required: set[str]) -> list[F
                     f"Required columns removed: {', '.join(broken)}.", "Version the contract and complete a consumer migration.")]
 
 
-def missing_migration_note(model: str, removed: list[str], has_note: bool) -> list[Finding]:
+def missing_migration_note(model: str, removed: list[str], has_note: bool, directory: str = "migrations") -> list[Finding]:
     if not removed or has_note:
         return []
     return [Finding("DCR-013", Severity.HIGH, "Breaking schema change lacks migration note", model,
-                    f"Removed columns: {', '.join(removed)}.", "Add migrations/<model>.md with rollout and rollback steps.")]
+                    f"Removed columns: {', '.join(removed)}.", f"Add {directory.strip('/') or '.'}/{model}.md with rollout and rollback steps.")]
 
 
 def dashboard_impact(model: str, dashboards: list[str]) -> list[Finding]:

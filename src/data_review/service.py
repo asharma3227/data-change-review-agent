@@ -71,7 +71,8 @@ def inspect_project(root: Path, changed_models: list[str] | None = None, *, base
             base_model = Model(name=name, path=model.path, columns=base_schemas[name])
             result.findings.extend(removed_columns(base_model, model))
         result.findings.extend(contract_break(name, removed_names, required_columns(root, name)))
-        result.findings.extend(missing_migration_note(name, removed_names, has_note(root, config.migration_notes_dir, name)))
+        result.findings.extend(missing_migration_note(name, removed_names, has_note(root, config.migration_notes_dir, name),
+                                                      config.migration_notes_dir))
         result.findings.extend(unclassified_pii(name, detect(added_names)))
         result.findings.extend(dashboard_impact(name, dashboards))
     result.findings = filter_accepted(result.findings, accepted)
